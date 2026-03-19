@@ -14,4 +14,4 @@ namespace ProjectCap.Actors
     {
         // EnemyBase implementation will be here
     }
-}
+} //김신조
