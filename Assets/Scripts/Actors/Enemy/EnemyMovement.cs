@@ -1,9 +1,6 @@
 /**
  * @file EnemyMovement.cs
- * @purpose 적 캐릭터의 위치 이동과 플레이어 추적을 전담하는 컴포넌트입니다.
- * @responsibility
- * - 매 프레임 플레이어와의 거리 계산 및 이동 방향 결정 (UpdateManager에서 호출)
- * - 렉을 방지하기 위해 간단한 벡터 연산 중심 이동 구현
+ * @purpose 적 캐릭터가 플레이어를 끈질기게 쫓아가는 기초 이동 기능을 제공합니다.
  */
 
 using UnityEngine;
@@ -12,7 +9,28 @@ namespace ProjectCap.Actors.Enemy
 {
     public class EnemyMovement : MonoBehaviour
     {
-        // TODO: 이동 속도(Speed) 변수
-        // TODO: 플레이어(Target) 추적 및 위치 업데이트 메서드
+        [Header("이동 설정")]
+        public float moveSpeed = 3f; // 쫓아오는 속도 (플레이어보다 느려야 도망갈 수 있어요!)
+
+        private void Update()
+        {
+            // 1. 플레이어(나의 타겟)가 있는지 확인합니다. (PlayerController에 만든 Instance를 사용!)
+            if (PlayerController.Instance == null) return;
+
+            // 2. 플레이어가 있는 위치(좌표)를 알아냅니다.
+            Vector3 targetPosition = PlayerController.Instance.transform.position;
+
+            // 3. 현재 내 위치에서 플레이어 쪽으로 조금씩 이동합니다.
+            // MoveTowards(시작점, 목적지, 이동거리)
+            transform.position = Vector3.MoveTowards(
+                transform.position, 
+                targetPosition, 
+                moveSpeed * Time.deltaTime
+            );
+
+            // 4. 플레이어를 쳐다보게 만듭니다. (공포 효과!)
+            // Y축(높이)은 고정해서 적이 공중을 보거나 땅을 보지 않게 할 수도 있지만, 우선은 단순하게 가볼게요.
+            transform.LookAt(targetPosition);
+        }
     }
 }
