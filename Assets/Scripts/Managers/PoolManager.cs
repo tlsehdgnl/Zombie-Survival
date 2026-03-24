@@ -1,10 +1,10 @@
 /**
  * @file PoolManager.cs
- * @purpose 대규모 전투에서 발생하는 수천 개의 객체(적, 탄환)를 재사용하여 렉을 방지하는 시스템입니다.
+ * @purpose 대규모 전투 최적화를 위해 Stack 기반의 O(1) 오브젝트 풀링을 제공합니다.
  * @responsibility
- * - Instantiate/Destroy 대신 활성화/비활성화 방식으로 객체 관리
- * - 프리팹별 전용 풀 생성 및 관리
- * - 필요 시 동적 확장 기능 제공
+ * - 프리팹별 Stack을 관리하여 즉각적인 객체 대여/반납 수행
+ * - InstanceID를 키값으로 사용하여 Dictionary 검색 속도 최적화
+ * - 대규모 물량 상황에서도 프레임 드랍 없는 객체 관리
  */
 
 using System.Collections.Generic;
@@ -16,13 +16,15 @@ namespace ProjectCap.Core
     {
         public static PoolManager Instance { get; private set; }
 
-        private Dictionary<GameObject, List<GameObject>> _pools = new Dictionary<GameObject, List<GameObject>>();
+        // 프리팹의 InstanceID를 키로 사용하는 Stack Dictionary
+        private Dictionary<int, Stack<GameObject>> _pools = new Dictionary<int, Stack<GameObject>>();
 
         private void Awake()
         {
             if (Instance == null)
             {
                 Instance = this;
+                DontDestroyOnLoad(gameObject);
             }
             else
             {
@@ -31,47 +33,56 @@ namespace ProjectCap.Core
         }
 
         /// <summary>
-        /// 풀에서 객체를 가져오거나 새로 생성합니다.
+        /// 풀에서 객체를 즉시 가져옵니다. (O(1))
         /// </summary>
         public GameObject Get(GameObject prefab)
         {
-            if (!_pools.ContainsKey(prefab))
+            if (prefab == null) return null;
+
+            int id = prefab.GetInstanceID();
+
+            // 1. 풀이 없으면 새로 생성
+            if (!_pools.ContainsKey(id))
             {
-                _pools.Add(prefab, new List<GameObject>());
+                _pools.Add(id, new Stack<GameObject>());
             }
 
             GameObject select = null;
 
-            // 1. 비활성화된 객체가 있는지 확인
-            foreach (GameObject item in _pools[prefab])
+            // 2. 스택에 비활성 객체가 있으면 Pop
+            if (_pools[id].Count > 0)
             {
-                if (item != null && !item.activeSelf)
-                {
-                    select = item;
-                    select.SetActive(true);
-                    break;
-                }
+                select = _pools[id].Pop();
             }
-
-            // 2. 없으면 새로 생성
-            if (select == null)
+            // 3. 없으면 새로 생성 (Instantiate)
+            else
             {
                 select = Instantiate(prefab, transform);
-                _pools[prefab].Add(select);
             }
 
+            select.SetActive(true);
             return select;
         }
-        
+
         /// <summary>
-        /// 객체를 수동으로 반납할 때 사용합니다 (단순 SetActive(false)와 동일 효과)
+        /// 객체를 풀로 반납합니다. (O(1))
         /// </summary>
-        public void Release(GameObject go)
+        /// <param name="prefab">원본 프리팹 (어떤 풀에 넣을지 결정)</param>
+        /// <param name="instance">반납할 객체</param>
+        public void Release(GameObject prefab, GameObject instance)
         {
-            if (go != null)
+            if (prefab == null || instance == null) return;
+
+            int id = prefab.GetInstanceID();
+
+            // 안전장치: 풀이 없으면 생성
+            if (!_pools.ContainsKey(id))
             {
-                go.SetActive(false);
+                _pools.Add(id, new Stack<GameObject>());
             }
+
+            instance.SetActive(false);
+            _pools[id].Push(instance);
         }
     }
 }

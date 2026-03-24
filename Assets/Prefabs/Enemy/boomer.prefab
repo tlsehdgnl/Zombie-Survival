@@ -16,7 +16,7 @@ GameObject:
   - component: {fileID: 2255259545474034362}
   - component: {fileID: 6832569735437956796}
   m_Layer: 0
-  m_Name: Capsule
+  m_Name: boomer
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -70,7 +70,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 8a6651d6719fa1b4ca4fff361e854053, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -129,7 +129,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0dcc69e0b32dd486f908caeb6e524897, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.EnemyBase
-  enemyData: {fileID: 11400000, guid: 5522329336fda1449b7de66b15f45330, type: 2}
+  enemyData: {fileID: 11400000, guid: b19d177f4c36ae44dab5c07de18fcd4f, type: 2}
   expGemPrefab: {fileID: 2751123977717108225, guid: 478d5fb6c6a85794baeb12a80ad19bea, type: 3}
 --- !u!114 &2255259545474034362
 MonoBehaviour:
@@ -143,6 +143,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d581462fee84140c7b84cc8d94f035e2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyMovement
+  separationRadius: 1.2
+  separationStrength: 2
 --- !u!114 &6832569735437956796
 MonoBehaviour:
   m_ObjectHideFlags: 0

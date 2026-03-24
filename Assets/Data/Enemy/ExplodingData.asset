@@ -10,12 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 86e0d4743e988954aacb8ced021bb6b7, type: 3}
-  m_Name: FastEnemy
+  m_Name: ExplodingData
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyData
-  enemyName: FastEnemy
-  maxHealth: 15
-  moveSpeed: 5
-  attackDamage: 1
+  enemyName: boomer
+  maxHealth: 100
+  moveSpeed: 3
+  attackDamage: 5
   attackRange: 1
   attackCooldown: 1
   expReward: 10

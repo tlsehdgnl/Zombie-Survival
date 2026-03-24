@@ -28,6 +28,11 @@ namespace ProjectCap.Actors
             health = GetComponent<EnemyHealth>();
         }
 
+        public void SetData(EnemyData data)
+        {
+            enemyData = data;
+        }
+
         protected virtual void OnEnable()
         {
             Initialize();
@@ -47,20 +52,20 @@ namespace ProjectCap.Actors
             }
         }
 
-        public virtual void Initialize()
+        public virtual void Initialize(float healthMultiplier = 1.0f, float speedMultiplier = 1.0f)
         {
             if (enemyData == null) return;
             
-            // 데이터 기반 초기화
-            if (health != null) health.Initialize(enemyData.maxHealth);
-            if (movement != null) movement.Initialize(enemyData.moveSpeed);
+            // 데이터 기반 초기화 (배율 적용)
+            if (health != null) health.Initialize(enemyData.maxHealth * healthMultiplier);
+            if (movement != null) movement.Initialize(enemyData.moveSpeed * speedMultiplier);
         }
 
         private float _lastAttackTime;
 
         public virtual void OnUpdate(float deltaTime)
         {
-            if (PlayerController.Instance == null) return;
+            if (TestPlayerMovement.Instance == null || enemyData == null) return;
 
             // 1. 이동 로직 수행
             if (movement != null)
@@ -69,7 +74,7 @@ namespace ProjectCap.Actors
             }
             
             // 2. 공격 로직 (플레이어와의 거리 체크)
-            float distanceToPlayer = Vector3.Distance(transform.position, PlayerController.Instance.transform.position);
+            float distanceToPlayer = Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position);
             
             if (distanceToPlayer <= enemyData.attackRange)
             {
@@ -84,9 +89,9 @@ namespace ProjectCap.Actors
 
         protected virtual void Attack()
         {
-            if (PlayerController.Instance != null)
+            if (TestPlayerMovement.Instance != null)
             {
-                PlayerController.Instance.TakeDamage(enemyData.attackDamage);
+                TestPlayerMovement.Instance.TakeDamage(enemyData.attackDamage);
                 // Debug.Log($"[Enemy] {enemyData.enemyName}이 플레이어를 공격했습니다!");
             }
         }
@@ -106,12 +111,12 @@ namespace ProjectCap.Actors
                 ExpGem gem = gemGo.GetComponent<ExpGem>();
                 if (gem != null)
                 {
-                    gem.Initialize(enemyData.expReward);
+                    gem.Initialize(enemyData.expReward, expGemPrefab);
                 }
             }
 
-            // 2. 사망 시 처리 (풀링 반환 등)
-            gameObject.SetActive(false);
+            // 2. 사망 시 처리 (풀링 반환)
+            PoolManager.Instance.Release(enemyData.prefab, gameObject);
         }
     }
 }
