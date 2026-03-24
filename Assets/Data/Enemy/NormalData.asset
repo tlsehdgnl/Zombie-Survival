@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: NormalData
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyData
   enemyName: 'Nomal '
-  maxHealth: 100
+  maxHealth: 5
   moveSpeed: 3
   attackDamage: 5
   attackRange: 1

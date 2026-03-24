@@ -205,11 +205,11 @@ Transform:
   m_GameObject: {fileID: 25639177}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: -10}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1406881696}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &444740063
 GameObject:
@@ -320,7 +320,7 @@ GameObject:
   - component: {fileID: 1406881695}
   - component: {fileID: 1406881694}
   - component: {fileID: 1406881693}
-  - component: {fileID: 1406881692}
+  - component: {fileID: 1406881697}
   m_Layer: 0
   m_Name: player
   m_TagString: Player
@@ -328,20 +328,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1406881692
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1406881691}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eee0bf490df0b4989a0aad8b34de8ca1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.PlayerController
-  moveSpeed: 5
-  maxHealth: 100
 --- !u!136 &1406881693
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -431,12 +417,29 @@ Transform:
   m_GameObject: {fileID: 1406881691}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 499.52, y: 1.26, z: 498.89}
+  m_LocalPosition: {x: 484.6, y: 1.26, z: 480.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 25639180}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1406881697
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1406881691}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 327da8a1ad32458458a6d86c0cfe3165, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TestPlayerMovement
+  moveSpeed: 5
+  mouseSensitivity: 100
+  cameraTransform: {fileID: 0}
+  maxHealth: 100
 --- !u!1 &1492734890
 GameObject:
   m_ObjectHideFlags: 0
@@ -448,7 +451,6 @@ GameObject:
   - component: {fileID: 1492734894}
   - component: {fileID: 1492734893}
   - component: {fileID: 1492734892}
-  - component: {fileID: 1492734891}
   m_Layer: 0
   m_Name: managers
   m_TagString: Untagged
@@ -456,25 +458,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1492734891
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1492734890}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 29ff746fc6b71e244b875493af1371b6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Core.EnemySpawner
-  enemyDataList:
-  - {fileID: 11400000, guid: 5522329336fda1449b7de66b15f45330, type: 2}
-  - {fileID: 11400000, guid: 3f7113ddab8a8194694832c12aba30ff, type: 2}
-  spawnInterval: 1
-  spawnRadius: 20
-  minSpawnInterval: 0.2
-  difficultyIncreaseInterval: 30
 --- !u!114 &1492734892
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -508,7 +491,56 @@ Transform:
   m_GameObject: {fileID: 1492734890}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0, y: 0, z: -0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1810824801
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1810824803}
+  - component: {fileID: 1810824802}
+  m_Layer: 0
+  m_Name: EnemySpawner
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1810824802
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1810824801}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29ff746fc6b71e244b875493af1371b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Core.EnemySpawner
+  waveDataList:
+  - {fileID: 11400000, guid: 96cd39ce04fd45d46a94b44159e17925, type: 2}
+  - {fileID: 11400000, guid: d1576a6a9d7cf134e9215688d5cc68db, type: 2}
+  spawnRadius: 25
+  spawnHeight: 1.26
+--- !u!4 &1810824803
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1810824801}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -611,8 +643,8 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 25639180}
   - {fileID: 444740065}
   - {fileID: 1492734894}
   - {fileID: 1406881696}
   - {fileID: 2112873848}
+  - {fileID: 1810824803}
