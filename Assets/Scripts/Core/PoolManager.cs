@@ -7,13 +7,71 @@
  * - 필요 시 동적 확장 기능 제공
  */
 
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ProjectCap.Core
 {
     public class PoolManager : MonoBehaviour
     {
-        // TODO: Dictionary를 활용한 프리팹 풀 관리 로직 구현 예정
-        // TODO: Get(프리팹), Return(객체) 메서드 정의 예정
+        public static PoolManager Instance { get; private set; }
+
+        private Dictionary<GameObject, List<GameObject>> _pools = new Dictionary<GameObject, List<GameObject>>();
+
+        private void Awake()
+        {
+            if (Instance == null)
+            {
+                Instance = this;
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
+        }
+
+        /// <summary>
+        /// 풀에서 객체를 가져오거나 새로 생성합니다.
+        /// </summary>
+        public GameObject Get(GameObject prefab)
+        {
+            if (!_pools.ContainsKey(prefab))
+            {
+                _pools.Add(prefab, new List<GameObject>());
+            }
+
+            GameObject select = null;
+
+            // 1. 비활성화된 객체가 있는지 확인
+            foreach (GameObject item in _pools[prefab])
+            {
+                if (item != null && !item.activeSelf)
+                {
+                    select = item;
+                    select.SetActive(true);
+                    break;
+                }
+            }
+
+            // 2. 없으면 새로 생성
+            if (select == null)
+            {
+                select = Instantiate(prefab, transform);
+                _pools[prefab].Add(select);
+            }
+
+            return select;
+        }
+        
+        /// <summary>
+        /// 객체를 수동으로 반납할 때 사용합니다 (단순 SetActive(false)와 동일 효과)
+        /// </summary>
+        public void Release(GameObject go)
+        {
+            if (go != null)
+            {
+                go.SetActive(false);
+            }
+        }
     }
 }
