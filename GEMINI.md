@@ -20,11 +20,13 @@
   - Private Variable: _camelCase (with underscore)
   - Public/Serialized Variable: camelCase
 - **Structure**: 
-  - `Assets/Scripts/Core`: 매니저 및 시스템 핵심 로직
-  - `Assets/Scripts/Actors`: 플레이어, 적 캐릭터 관련
-  - `Assets/Scripts/Weapons`: 무기 및 투사체 시스템
-  - `Assets/Scripts/UI`: UI 관련
-  - `Assets/Scripts/Utils`: 공용 유틸리티 및 인터페이스
+  - `Assets/Scripts/Enemy`: 적 로직 및 스패너 (사용자 담당)
+  - `Assets/Scripts/Player`: 플레이어 및 무기 시스템 (팀원 A 담당)
+  - `Assets/Scripts/Managers`: 게임/오디오/풀링/UI 매니저 (팀원 B 담당)
+  - `Assets/Scripts/UI`: UI 화면별 컨트롤러
+  - `Assets/Scripts/Shared`: 공용 인터페이스 및 유틸리티
+  - `Assets/Prefabs`: 프리팹 (Enemy, Common)
+  - `Assets/Data`: ScriptableObject 데이터 (.asset)
 
 ## 3. 작업 절차 (Workflow)
 1. **계획 우선**: 복잡한 기능을 구현하기 전 반드시 `plan/` 폴더 내에 설계를 업데이트하고 사용자의 승인을 받습니다.
