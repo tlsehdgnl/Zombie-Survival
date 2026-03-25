@@ -225,7 +225,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3129cce4abf8f4d609bf935e20b1b92e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -1.25
+      value: -0.35
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3129cce4abf8f4d609bf935e20b1b92e, type: 3}
       propertyPath: m_LocalPosition.z
@@ -263,6 +263,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Zombie Walk
       objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 3129cce4abf8f4d609bf935e20b1b92e, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: dd3e637ab8463bf40983d5dea933c7b6, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
