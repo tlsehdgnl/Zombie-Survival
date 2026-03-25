@@ -33,7 +33,14 @@ namespace ProjectCap.Actors.Enemy
             if (_currentHealth <= 0) return;
 
             _currentHealth -= amount;
-            // Debug.Log($"[Enemy] 대미지 {amount} 입음! 남은 체력: {_currentHealth}");
+
+            // 넉백 적용: 플레이어 반대 방향으로 밀려남
+            if (_owner != null && TestPlayerMovement.Instance != null)
+            {
+                Vector3 knockbackDir = (transform.position - TestPlayerMovement.Instance.transform.position).normalized;
+                knockbackDir.y = 0;
+                _owner.ApplyKnockback(knockbackDir, 5f); // 넉백 힘 기본값 5f
+            }
 
             if (_currentHealth <= 0)
             {
@@ -43,10 +50,9 @@ namespace ProjectCap.Actors.Enemy
 
         private void Die()
         {
-            // Debug.Log("[Enemy] 적이 죽었습니다!");
             if (_owner != null)
             {
-                _owner.OnDeath();
+                _owner.ChangeState(EnemyState.Dead);
             }
             else
             {
