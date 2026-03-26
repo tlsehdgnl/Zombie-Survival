@@ -33,7 +33,7 @@ Transform:
   m_GameObject: {fileID: 3667828682763429969}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.7071, y: 0.49497, z: 0.7071}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -116,10 +116,10 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.5
+  m_Radius: 0.3
   m_Height: 2
   m_Direction: 1
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Center: {x: 0, y: 0.96, z: 0}
 --- !u!114 &6112458136659600021
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -132,7 +132,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0dcc69e0b32dd486f908caeb6e524897, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.EnemyBase
-  enemyData: {fileID: 11400000, guid: 5522329336fda1449b7de66b15f45330, type: 2}
+  enemyData: {fileID: 0}
   currentState: 0
   expGemPrefab: {fileID: 2751123977717108225, guid: 478d5fb6c6a85794baeb12a80ad19bea, type: 3}
 --- !u!114 &2255259545474034362
@@ -147,6 +147,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d581462fee84140c7b84cc8d94f035e2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyMovement
+  _gravity: -9.81
+  _groundCheckDistance: 0.2
+  _yOffset: 1
+  _groundLayer:
+    serializedVersion: 2
+    m_Bits: 0
   separationRadius: 1.2
   separationStrength: 2
 --- !u!114 &6832569735437956796
@@ -225,7 +231,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3129cce4abf8f4d609bf935e20b1b92e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.35
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3129cce4abf8f4d609bf935e20b1b92e, type: 3}
       propertyPath: m_LocalPosition.z
@@ -237,15 +243,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3129cce4abf8f4d609bf935e20b1b92e, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3129cce4abf8f4d609bf935e20b1b92e, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3129cce4abf8f4d609bf935e20b1b92e, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3129cce4abf8f4d609bf935e20b1b92e, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -267,6 +273,10 @@ PrefabInstance:
       propertyPath: m_Controller
       value: 
       objectReference: {fileID: 9100000, guid: dd3e637ab8463bf40983d5dea933c7b6, type: 2}
+    - target: {fileID: 5866666021909216657, guid: 3129cce4abf8f4d609bf935e20b1b92e, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

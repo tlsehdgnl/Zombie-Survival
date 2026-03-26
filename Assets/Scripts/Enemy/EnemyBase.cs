@@ -36,12 +36,22 @@ namespace ProjectCap.Actors
 
         protected EnemyMovement movement;
         protected EnemyHealth health;
+        protected Animator animator; // 애니메이터 추가
         private float _lastAttackTime;
 
         protected virtual void Awake()
         {
             movement = GetComponent<EnemyMovement>();
             health = GetComponent<EnemyHealth>();
+            animator = GetComponentInChildren<Animator>(); 
+
+            // 중요: 모델(자식)의 위치가 부모와 어긋나지 않도록 강제 초기화
+            if (animator != null)
+            {
+                animator.transform.localPosition = Vector3.zero;
+                animator.transform.localRotation = Quaternion.identity;
+                animator.applyRootMotion = false; // 루트 모션이 모든 문제의 원인일 확률이 큽니다.
+            }
         }
 
         public void SetData(EnemyData data)
@@ -76,6 +86,12 @@ namespace ProjectCap.Actors
             if (health != null) health.Initialize(enemyData.maxHealth * healthMultiplier);
             if (movement != null) movement.Initialize(enemyData.moveSpeed * speedMultiplier);
             _lastAttackTime = 0f;
+
+            // 모델이 꺼져있다면 강제로 켬 (유령 현상 방지)
+            if (animator != null && !animator.gameObject.activeSelf)
+            {
+                animator.gameObject.SetActive(true);
+            }
         }
 
         /// <summary>
@@ -85,19 +101,25 @@ namespace ProjectCap.Actors
         {
             if (currentState == newState) return;
 
-            // 이전 상태 종료 시 처리 (필요 시 추가)
-            
             currentState = newState;
 
-            // 새로운 상태 진입 시 초기화 로직
-            switch (currentState)
+            // 새로운 상태 진입 시 애니메이션 처리
+            if (animator != null)
             {
-                case EnemyState.Attacking:
-                    // 공격 시작 시 이동 멈춤 등의 처리가 필요할 경우 여기서 수행
-                    break;
-                case EnemyState.Dead:
-                    OnDeath();
-                    break;
+                switch (currentState)
+                {
+                    case EnemyState.Attacking:
+                        animator.SetTrigger("Attack");
+                        break;
+                    case EnemyState.Dead:
+                        animator.SetTrigger("Die");
+                        break;
+                }
+            }
+
+            if (currentState == EnemyState.Dead)
+            {
+                OnDeath();
             }
         }
 
@@ -105,7 +127,7 @@ namespace ProjectCap.Actors
         {
             if (TestPlayerMovement.Instance == null || enemyData == null || currentState == EnemyState.Dead) return;
 
-            // 상태별 업데이트 로직
+            // 1. 상태별 업데이트 로직
             switch (currentState)
             {
                 case EnemyState.Chasing:
@@ -117,6 +139,14 @@ namespace ProjectCap.Actors
                 case EnemyState.Knockback:
                     UpdateKnockback(deltaTime);
                     break;
+            }
+
+            // 2. 애니메이터 속도 파라미터 업데이트
+            if (animator != null)
+            {
+                // 이동 중일 때만 속도 값을 전달 (애니메이터의 Speed 파라미터 이름이 "Speed"여야 함)
+                float currentSpeed = (currentState == EnemyState.Chasing) ? enemyData.moveSpeed : 0f;
+                animator.SetFloat("Speed", currentSpeed);
             }
         }
 

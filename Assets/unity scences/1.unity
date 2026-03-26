@@ -437,8 +437,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 327da8a1ad32458458a6d86c0cfe3165, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TestPlayerMovement
-  moveSpeed: 7
-  sprintSpeed: 15
+  moveSpeed: 4
+  sprintSpeed: 10
   jumpForce: 1.6
   gravity: -9.81
   mouseSensitivity: 1600

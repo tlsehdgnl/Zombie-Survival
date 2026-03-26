@@ -146,6 +146,7 @@ namespace ProjectCap.Core
             }
 
             GameObject enemyGo = PoolManager.Instance.Get(data.prefab);
+            enemyGo.transform.SetParent(null);
             enemyGo.transform.position = spawnPos;
             
             EnemyBase enemyBase = enemyGo.GetComponent<EnemyBase>();

@@ -20,6 +20,14 @@ namespace ProjectCap.Actors.Enemy
         private float _moveSpeed = 3f;
         private NavMeshAgent _agent;
         
+        [Header("중력 및 지면 설정")]
+        [SerializeField] private float _gravity = -9.81f;
+        [SerializeField] private float _groundCheckDistance = 0.2f;
+        [SerializeField] private float _yOffset = 1.0f; // 중심점에서 발바닥까지의 거리
+        [SerializeField] private LayerMask _groundLayer;
+        private float _verticalVelocity;
+        private bool _isGrounded;
+
         [Header("분리(Separation) 설정")]
         [SerializeField] private float separationRadius = 1.2f;
         [SerializeField] private float separationStrength = 2.0f;
@@ -37,10 +45,25 @@ namespace ProjectCap.Actors.Enemy
             {
                 _agent.updatePosition = false;
                 _agent.updateRotation = false;
-                _agent.acceleration = 60f; // 즉각적인 방향 전환을 위해 높게 설정
+                _agent.acceleration = 60f;
             }
+
+            // 기본 레이어 설정
+            if (_groundLayer == 0) _groundLayer = LayerMask.GetMask("Default", "Ground");
         }
         
+        private void OnDisable()
+        {
+            // 비활성화 시 모든 속도 초기화 (유령 현상 방지)
+            _knockbackVelocity = Vector3.zero;
+            _verticalVelocity = 0f;
+            if (_agent != null && _agent.isOnNavMesh)
+            {
+                _agent.isStopped = true;
+                _agent.ResetPath();
+            }
+        }
+
         public void Initialize(float speed)
         {
             _moveSpeed = speed;
@@ -49,53 +72,103 @@ namespace ProjectCap.Actors.Enemy
                 _agent.speed = _moveSpeed;
             }
             _knockbackVelocity = Vector3.zero;
+            _verticalVelocity = 0f;
         }
 
         public void OnUpdate(float deltaTime)
         {
             if (TestPlayerMovement.Instance == null || _agent == null) return;
 
-            Vector3 moveVelocity = Vector3.zero;
+            Vector3 horizontalVelocity = Vector3.zero;
 
+            // 1. 지면 체크 및 위치 보정
+            RaycastHit groundHit;
+            CheckGrounded(out groundHit);
+
+            // 2. 수평 이동 계산
             if (IsKnockbackActive())
             {
-                // 넉백 중에는 물리적인 밀려남만 적용
-                moveVelocity = _knockbackVelocity;
+                horizontalVelocity = _knockbackVelocity;
                 _knockbackVelocity = Vector3.Lerp(_knockbackVelocity, Vector3.zero, _knockbackDecay * deltaTime);
-                
-                // 에이전트 위치 동기화 (넉백으로 밀려난 위치를 길찾기에 반영)
-                _agent.nextPosition = transform.position;
             }
             else
             {
-                // 1. NavMesh를 이용한 지형 인식 경로 계산
                 _agent.SetDestination(TestPlayerMovement.Instance.transform.position);
                 
-                // agent.desiredVelocity는 장애물을 피해서 가야 할 '최적의 방향'을 알려줍니다.
+                // 1. 이동 방향 결정
                 Vector3 moveDirection = _agent.desiredVelocity.normalized;
-                
-                // 2. 기본 이동 속도 적용
-                moveVelocity = moveDirection * _moveSpeed;
+                horizontalVelocity = moveDirection * _moveSpeed;
 
-                // 3. 서로 밀어내기 (Separation) 로직 추가 (적들끼리 겹침 방지)
+                // 2. 서로 밀어내기 (분리 힘 제한)
                 Vector3 separationForce = CalculateSeparationForce();
-                moveVelocity += separationForce * separationStrength;
+                horizontalVelocity += Vector3.ClampMagnitude(separationForce * separationStrength, _moveSpeed);
 
-                // 4. 플레이어를 자연스럽게 쳐다보기
-                Vector3 lookDir = (TestPlayerMovement.Instance.transform.position - transform.position).normalized;
+                // 3. 회전 처리 (항상 플레이어를 향해 정면 고정)
+                Vector3 targetPos = TestPlayerMovement.Instance.transform.position;
+                Vector3 lookDir = targetPos - transform.position;
+                lookDir.y = 0; // 위아래로 고개가 꺾이지 않도록 수평 방향만 계산
+
                 if (lookDir != Vector3.zero)
                 {
-                    lookDir.y = 0;
+                    // 현재 위치는 유지한 채, 바라보는 방향만 플레이어 쪽으로 회전
                     Quaternion targetRotation = Quaternion.LookRotation(lookDir);
+                    
+                    // 회전 속도(10f)를 조절하여 플레이어의 움직임에 얼마나 빨리 반응할지 결정
                     transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, 10f * deltaTime);
                 }
-
-                // 5. 에이전트의 내부 위치를 실제 Transform과 동기화
-                _agent.nextPosition = transform.position;
             }
 
-            // 최종 위치 적용
-            transform.position += moveVelocity * deltaTime;
+            // 3. 중력 적용 (수직 속도 계산)
+            ApplyGravity(deltaTime);
+
+            // 4. 최종 위치 계산 및 적용
+            Vector3 moveAmount = horizontalVelocity * deltaTime;
+            
+            // 공중 상태일 때만 수직 속도(중력)를 이동량에 반영
+            if (!_isGrounded)
+            {
+                moveAmount.y = _verticalVelocity * deltaTime;
+            }
+
+            Vector3 nextPosition = transform.position + moveAmount;
+
+            // 지면 밀착 및 위치 보정
+            if (_isGrounded)
+            {
+                // 지면에 닿아 있다면 수직 속도와 상관없이 항상 지면 높이에 맞춤
+                nextPosition.y = groundHit.point.y + _yOffset;
+            }
+
+            transform.position = nextPosition;
+
+            // 5. 에이전트 위치 동기화
+            _agent.nextPosition = transform.position;
+        }
+
+        private void CheckGrounded(out RaycastHit hit)
+        {
+            // 시작점: 중심점에서 약간 위 (0.1m)
+            Vector3 rayStart = transform.position + Vector3.up * 0.1f;
+            
+            // 거리: (중심점에서 발바닥까지 거리 _yOffset) + (여유분 _groundCheckDistance) + (시작점 보정 0.1f)
+            float rayDistance = _yOffset + _groundCheckDistance + 0.1f;
+            
+            _isGrounded = Physics.Raycast(rayStart, Vector3.down, out hit, rayDistance, _groundLayer);
+            
+            // 디버그 레이 (에디터 Scene 뷰에서 흰색 선으로 보임)
+            Debug.DrawRay(rayStart, Vector3.down * rayDistance, _isGrounded ? Color.green : Color.red);
+        }
+
+        private void ApplyGravity(float deltaTime)
+        {
+            if (_isGrounded && _verticalVelocity <= 0)
+            {
+                _verticalVelocity = 0f; // 땅에 닿아있으면 수직 속도 초기화
+            }
+            else
+            {
+                _verticalVelocity += _gravity * deltaTime;
+            }
         }
 
         public bool IsKnockbackActive()
