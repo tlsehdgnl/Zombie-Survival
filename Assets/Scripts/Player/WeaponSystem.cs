@@ -8,12 +8,75 @@
  */
 
 using UnityEngine;
+using System.Collections.Generic;
+using ProjectCap.Core;
 
 namespace ProjectCap.Weapons
 {
-    public class WeaponSystem : MonoBehaviour
+    public class WeaponSystem : MonoBehaviour, IUpdatable
     {
-        // TODO: 장착된 무기 목록 관리
-        // TODO: 무기별 공격 타이머 로직 (UpdateManager 연동 고려)
+        [System.Serializable]
+        public class WeaponInstance
+        {
+            public WeaponData data;
+            public float timer;
+
+            public WeaponInstance(WeaponData data)
+            {
+                this.data = data;
+                this.timer = 0f;
+            }
+        }
+
+        [Header("장착된 무기")]
+        [SerializeField] private List<WeaponData> initialWeapons;
+        private List<WeaponInstance> _activeWeapons = new List<WeaponInstance>();
+
+        private void Start()
+        {
+            foreach (var data in initialWeapons)
+            {
+                _activeWeapons.Add(new WeaponInstance(data));
+            }
+
+            if (UpdateManager.Instance != null)
+                UpdateManager.Instance.Register(this);
+        }
+
+        public void OnUpdate(float deltaTime)
+        {
+            foreach (var weapon in _activeWeapons)
+            {
+                weapon.timer += deltaTime;
+
+                if (weapon.timer >= weapon.data.attackInterval)
+                {
+                    TryAttack(weapon);
+                }
+            }
+        }
+
+        private void TryAttack(WeaponInstance weapon)
+        {
+            Transform target = TargetingSystem.Instance.GetNearestEnemy(transform.position, weapon.data.attackRange);
+
+            if (target != null)
+            {
+                FireProjectile(weapon, target);
+                weapon.timer = 0f;
+            }
+        }
+
+        private void FireProjectile(WeaponInstance weapon, Transform target)
+        {
+            GameObject projGo = PoolManager.Instance.Get(weapon.data.projectilePrefab);
+            projGo.transform.position = transform.position;
+
+            Projectile projectile = projGo.GetComponent<Projectile>();
+            if (projectile != null)
+            {
+                projectile.Init(weapon.data, target, weapon.data.projectilePrefab);
+            }
+        }
     }
 }
