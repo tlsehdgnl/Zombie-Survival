@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyData
   enemyName: 'Nomal '
   maxHealth: 5
-  moveSpeed: 1
+  moveSpeed: 2
   attackDamage: 5
   attackRange: 1
   attackCooldown: 1

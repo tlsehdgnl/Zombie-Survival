@@ -81,7 +81,7 @@ namespace ProjectCap.Actors.Enemy
 
             Vector3 horizontalVelocity = Vector3.zero;
 
-            // 1. 지면 체크 및 위치 보정
+            // 1. 지면 체크 및 경사면 정보 획득
             RaycastHit groundHit;
             CheckGrounded(out groundHit);
 
@@ -95,25 +95,22 @@ namespace ProjectCap.Actors.Enemy
             {
                 _agent.SetDestination(TestPlayerMovement.Instance.transform.position);
                 
-                // 1. 이동 방향 결정
+                // 이동 방향 결정
                 Vector3 moveDirection = _agent.desiredVelocity.normalized;
                 horizontalVelocity = moveDirection * _moveSpeed;
 
-                // 2. 서로 밀어내기 (분리 힘 제한)
+                // 서로 밀어내기 (분리 힘 제한)
                 Vector3 separationForce = CalculateSeparationForce();
                 horizontalVelocity += Vector3.ClampMagnitude(separationForce * separationStrength, _moveSpeed);
 
-                // 3. 회전 처리 (항상 플레이어를 향해 정면 고정)
+                // 회전 처리 (항상 플레이어를 향해 정면 고정)
                 Vector3 targetPos = TestPlayerMovement.Instance.transform.position;
                 Vector3 lookDir = targetPos - transform.position;
-                lookDir.y = 0; // 위아래로 고개가 꺾이지 않도록 수평 방향만 계산
+                lookDir.y = 0;
 
                 if (lookDir != Vector3.zero)
                 {
-                    // 현재 위치는 유지한 채, 바라보는 방향만 플레이어 쪽으로 회전
                     Quaternion targetRotation = Quaternion.LookRotation(lookDir);
-                    
-                    // 회전 속도(10f)를 조절하여 플레이어의 움직임에 얼마나 빨리 반응할지 결정
                     transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, 10f * deltaTime);
                 }
             }
@@ -121,27 +118,34 @@ namespace ProjectCap.Actors.Enemy
             // 3. 중력 적용 (수직 속도 계산)
             ApplyGravity(deltaTime);
 
-            // 4. 최종 위치 계산 및 적용
+            // 4. 최종 이동량 계산 및 경사면 보정
             Vector3 moveAmount = horizontalVelocity * deltaTime;
             
-            // 공중 상태일 때만 수직 속도(중력)를 이동량에 반영
-            if (!_isGrounded)
+            if (_isGrounded)
             {
+                // 경사면의 기울기(Normal)를 고려하여 이동 방향을 지면을 따라 흐르게 투영합니다.
+                // 이렇게 하면 언덕을 오를 때 속도가 줄어들지 않고 부드럽게 이동합니다.
+                moveAmount = Vector3.ProjectOnPlane(moveAmount, groundHit.normal);
+            }
+            else
+            {
+                // 공중 상태일 때만 수직 속도(중력)를 이동량에 직접 반영
                 moveAmount.y = _verticalVelocity * deltaTime;
             }
 
             Vector3 nextPosition = transform.position + moveAmount;
 
-            // 지면 밀착 및 위치 보정
+            // 5. 지면 밀착 및 부드러운 높이 보정 (Lerp)
             if (_isGrounded)
             {
-                // 지면에 닿아 있다면 수직 속도와 상관없이 항상 지면 높이에 맞춤
-                nextPosition.y = groundHit.point.y + _yOffset;
+                float targetY = groundHit.point.y + _yOffset;
+                // 현재 높이에서 지면 높이로 부드럽게 전이 (20f는 반응성 속도)
+                nextPosition.y = Mathf.Lerp(transform.position.y, targetY, deltaTime * 20f);
             }
 
             transform.position = nextPosition;
 
-            // 5. 에이전트 위치 동기화
+            // 6. 에이전트 위치 동기화
             _agent.nextPosition = transform.position;
         }
 

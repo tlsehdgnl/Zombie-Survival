@@ -19,7 +19,7 @@ MonoBehaviour:
     spawnProbability: 0.7
   - enemyData: {fileID: 11400000, guid: b19d177f4c36ae44dab5c07de18fcd4f, type: 2}
     spawnProbability: 0.3
-  spawnInterval: 0.8
+  spawnInterval: 3
   spawnCountAtOnce: 3
   healthMultiplier: 1.2
   speedMultiplier: 1.1
