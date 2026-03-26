@@ -10,6 +10,9 @@
 [Mm]emoryCaptures/
 [Aa]ssetStoreTools/
 
+# Unity User Settings
+[Uu]ser[Ss]ettings/
+
 # Asset meta data should be tracked
 !/[Aa]ssets/**/*.meta
 
