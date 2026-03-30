@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ExplodingData
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyData
   enemyName: boomer
-  maxHealth: 100
+  maxHealth: 15
   moveSpeed: 4
   attackDamage: 5
   attackRange: 1
