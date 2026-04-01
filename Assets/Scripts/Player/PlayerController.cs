@@ -22,10 +22,68 @@ namespace ProjectCap.Actors
         public float maxHealth = 100f;
         private float _currentHealth;
 
+        [Header("공격 설정")]
+        public GameObject bulletPrefab;
+        public Transform firePoint;
+        public float fireRate = 0.2f;
+
+        private float _nextFireTime = 0f;
+
         private void Awake()
         {
             Instance = this;
             _currentHealth = maxHealth;
+        }
+
+        private void Update()
+        {
+            HandleMovement();
+            HandleMouseInput();
+        }
+
+        private void HandleMovement()
+        {
+            float h = Input.GetAxis("Horizontal");
+            float v = Input.GetAxis("Vertical");
+
+            Vector3 move = new Vector3(h, 0f, v);
+            transform.Translate(move * moveSpeed * Time.deltaTime, Space.World);
+        }
+
+        private void HandleMouseInput()
+        {
+            // 좌클릭 유지 시 연속 발사
+            if (Input.GetMouseButton(0) && Time.time >= _nextFireTime)
+            {
+                _nextFireTime = Time.time + fireRate;
+                FireBullet();
+            }
+
+            // 우클릭: 조준 또는 보조 공격
+            if (Input.GetMouseButtonDown(1))
+            {
+                SecondaryAttack();
+            }
+        }
+
+        private void FireBullet()
+        {
+            if (bulletPrefab == null || firePoint == null)
+            {
+                Debug.LogWarning("총알 프리팹 또는 발사 위치가 설정되지 않았습니다.");
+                return;
+            }
+
+            Instantiate(
+                bulletPrefab,
+                firePoint.position,
+                firePoint.rotation
+            );
+        }
+
+        private void SecondaryAttack()
+        {
+            Debug.Log("[Player] 보조 공격 또는 조준!");
         }
 
         public void TakeDamage(float amount)

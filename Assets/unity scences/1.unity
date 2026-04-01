@@ -444,6 +444,8 @@ MonoBehaviour:
   mouseSensitivity: 1600
   cameraTransform: {fileID: 0}
   maxHealth: 100
+  bulletPrefab: {fileID: 1817491795729337556, guid: cc7908406f2184de49bd03973a8d9182, type: 3}
+  fireRate: 0.15
 --- !u!143 &1406881698
 CharacterController:
   m_ObjectHideFlags: 0
@@ -560,6 +562,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d1576a6a9d7cf134e9215688d5cc68db, type: 2}
   spawnRadius: 25
   spawnHeight: 1.26
+  triggerDistance: 20
+  showGizmos: 1
 --- !u!4 &1810824803
 Transform:
   m_ObjectHideFlags: 0

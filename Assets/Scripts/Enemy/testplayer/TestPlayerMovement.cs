@@ -9,8 +9,8 @@ namespace ProjectCap.Actors
 
         [Header("이동 설정")]
         [SerializeField] private float moveSpeed = 7f;
-        [SerializeField] private float sprintSpeed = 15f;   // 달리기 속도
-        
+        [SerializeField] private float sprintSpeed = 15f;
+
         [Header("점프 설정")]
         [SerializeField] private float jumpForce = 5f;
         [SerializeField] private float gravity = -9.81f;
@@ -18,19 +18,25 @@ namespace ProjectCap.Actors
         [Header("시점 설정")]
         [SerializeField] private float mouseSensitivity = 1600f;
         [SerializeField] private Transform cameraTransform;
-        
+
         [Header("체력 설정")]
         [SerializeField] private float maxHealth = 100f;
         private float _currentHealth;
 
+        [Header("공격 설정")]
+        [SerializeField] private GameObject bulletPrefab;
+        [SerializeField] private float fireRate = 0.15f;
+
+        private float _nextFireTime = 0f;
+
         private float _xRotation = 0f;
         private CharacterController _characterController;
-
-        private float _verticalVelocity;   // 점프 + 중력 속도
+        private float _verticalVelocity;
 
         private void Awake()
         {
             if (Instance == null) Instance = this;
+
             _currentHealth = maxHealth;
             _characterController = GetComponent<CharacterController>();
         }
@@ -49,6 +55,7 @@ namespace ProjectCap.Actors
         {
             HandleRotation();
             HandleMovement();
+            HandleAttack();
         }
 
         private void HandleRotation()
@@ -72,26 +79,22 @@ namespace ProjectCap.Actors
             float x = Input.GetAxis("Horizontal");
             float z = Input.GetAxis("Vertical");
 
-            // Shift 달리기
             float currentSpeed = Input.GetKey(KeyCode.LeftShift) ? sprintSpeed : moveSpeed;
 
             Vector3 move = transform.right * x + transform.forward * z;
 
             if (_characterController != null)
             {
-                // 바닥 체크
                 if (_characterController.isGrounded && _verticalVelocity < 0)
                 {
-                    _verticalVelocity = -2f; // 바닥에 붙게 하는 작은 값
+                    _verticalVelocity = -2f;
                 }
 
-                // Space 점프
                 if (Input.GetKeyDown(KeyCode.Space) && _characterController.isGrounded)
                 {
                     _verticalVelocity = Mathf.Sqrt(jumpForce * -2f * gravity);
                 }
 
-                // 중력 적용
                 _verticalVelocity += gravity * Time.deltaTime;
 
                 Vector3 velocity = move * currentSpeed;
@@ -102,6 +105,36 @@ namespace ProjectCap.Actors
             else
             {
                 transform.position += move * currentSpeed * Time.deltaTime;
+            }
+        }
+
+        private void HandleAttack()
+        {
+            if (Input.GetMouseButton(0) && Time.time >= _nextFireTime)
+            {
+                _nextFireTime = Time.time + fireRate;
+                FireBullet();
+            }
+        }
+
+        private void FireBullet()
+        {
+            if (bulletPrefab == null || cameraTransform == null) return;
+
+            Vector3 spawnPos = cameraTransform.position + cameraTransform.forward * 0.5f;
+
+            GameObject bullet = Instantiate(
+                bulletPrefab,
+                spawnPos,
+                cameraTransform.rotation
+            );
+
+            Collider playerCol = GetComponent<Collider>();
+            Collider bulletCol = bullet.GetComponent<Collider>();
+
+            if (playerCol && bulletCol)
+            {
+                Physics.IgnoreCollision(playerCol, bulletCol);
             }
         }
 
