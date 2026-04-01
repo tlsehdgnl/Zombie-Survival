@@ -32,6 +32,7 @@ namespace ProjectCap.Actors
         private Rigidbody _rb;
         private Vector2 _input;
         private float _cameraRotationX = 0f; // 위아래 회전값 저장용
+        private float _characterRotationY = 0f; // 좌우 회전값 저장용
 
         public float CurrentHealth => _currentHealth;
 
@@ -39,6 +40,7 @@ namespace ProjectCap.Actors
         {
             Instance = this;
             _currentHealth = maxHealth;
+            _characterRotationY = transform.eulerAngles.y;
 
             // 1. Rigidbody 초기화
             _rb = GetComponent<Rigidbody>();
@@ -56,6 +58,11 @@ namespace ProjectCap.Actors
             Cursor.visible = false;
             
             _animator = GetComponentInChildren<Animator>();
+            if (_animator != null)
+            {
+                // [핵심 해결] 애니메이션이 스크립트의 회전/이동을 강제로 덮어쓰는(Root Motion) 현상 방지
+                _animator.applyRootMotion = false;
+            }
             ConfigureRigidbody();
             FixEnvironment();
         }
@@ -117,12 +124,13 @@ namespace ProjectCap.Actors
             float mouseX = Input.GetAxisRaw("Mouse X") * mouseSensitivity;
             float mouseY = Input.GetAxisRaw("Mouse Y") * mouseSensitivity;
 
-            // 1. 몸통 좌우 회전 (Y축): 플레이어 오브젝트 자체를 돌립니다.
-            transform.Rotate(Vector3.up * mouseX);
+            // 1. 몸통 좌우 회전 (Y축): 물리 간섭 없이 부드러운 360도 무한 회전을 위해 변수 누적 사용
+            _characterRotationY += mouseX;
+            transform.rotation = Quaternion.Euler(0f, _characterRotationY, 0f);
 
             // 2. 카메라 위아래 회전 (X축): 카메라만 끄덕입니다.
             _cameraRotationX -= mouseY;
-            _cameraRotationX = Mathf.Clamp(_cameraRotationX, -85f, 85f); // 고개 꺾임 방지
+            _cameraRotationX = Mathf.Clamp(_cameraRotationX, -90f, 90f); // 90도까지 완벽하게 위아래를 볼 수 있게 확장
 
             // 인스펙터에서 연결한 카메라에 회전 적용
             if (cameraTransform != null)
@@ -149,7 +157,6 @@ namespace ProjectCap.Actors
                 _rb.linearVelocity = Vector3.zero;
                 Debug.LogWarning("[Player] 추락 감지! 좌표를 초기화합니다.");
             }
-            _rb.MoveRotation(transform.rotation);
             _rb.MovePosition(targetPosition);
         }
 
