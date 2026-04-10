@@ -84,21 +84,7 @@ namespace ProjectCap.Core
             if (!_isRegistered) return;
             if (TestPlayerMovement.Instance == null) return;
 
-            // 1. 활성화 거리 체크
-            if (!_isActivated)
-            {
-                float distanceToPlayer = Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position);
-                if (distanceToPlayer <= triggerDistance)
-                {
-                    _isActivated = true;
-                    Debug.Log($"[EnemySpawner] 플레이어 감지! 스폰을 시작합니다: {name}");
-                }
-                else
-                {
-                    return; // 범위 밖이면 아무것도 하지 않음
-                }
-            }
-
+            // 1. 웨이브 데이터 확인
             if (CurrentWave == null) return;
 
             // 2. 웨이브 시간 관리
@@ -135,16 +121,19 @@ namespace ProjectCap.Core
         private void SpawnEnemy()
         {
             if (CurrentWave == null || CurrentWave.spawnableEnemies == null || CurrentWave.spawnableEnemies.Count == 0) return;
+            if (TestPlayerMovement.Instance == null) return;
 
             EnemyData data = SelectRandomEnemy(CurrentWave.spawnableEnemies);
             if (data == null || data.prefab == null) return;
 
-            // 핵심 수정: 플레이어 위치 대신 '스패너 자신의 위치'를 기준으로 랜덤 좌표 계산
-            Vector2 randomOffset = Random.insideUnitCircle * spawnRadius;
+            // 핵심 수정: 플레이어 위치를 기준으로 랜덤 좌표 계산
+            Vector3 playerPos = TestPlayerMovement.Instance.transform.position;
+            Vector2 randomOffset = Random.insideUnitCircle.normalized * spawnRadius; // 원의 가장자리에 생성 (플레이어와 최소 거리 유지)
+            
             Vector3 spawnPos = new Vector3(
-                transform.position.x + randomOffset.x,
+                playerPos.x + randomOffset.x,
                 spawnHeight, 
-                transform.position.z + randomOffset.y
+                playerPos.z + randomOffset.y
             );
 
             if (PoolManager.Instance == null) return;

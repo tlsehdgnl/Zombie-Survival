@@ -1,4 +1,4 @@
-# Gemini CLI Project Instructions: Project "Cap" (3D Horde Survival)
+# Gemini CLI Project Instructions: Project "CAPSTONE-DESIGN" (3D Horde Survival)
 
 이 파일은 Gemini CLI가 이 프로젝트를 수행할 때 반드시 준수해야 하는 최상위 지침입니다.
 
