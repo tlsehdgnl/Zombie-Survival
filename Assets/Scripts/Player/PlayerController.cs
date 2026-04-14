@@ -18,9 +18,25 @@ namespace ProjectCap.Actors
         public static PlayerController Instance { get; private set; }
 
         [Header("이동 및 시선 설정")]
-        public float moveSpeed = 5f;
+        public float walkSpeed = 5f;
+        public float sprintSpeed = 8f;
         public float mouseSensitivity = 2f; // 마우스 민감도
         public Transform cameraTransform;    // 인스펙터에서 메인 카메라를 연결하세요!
+
+        [Header("카메라 흔들림 (Head Bobbing)")]
+        public float walkBobbingSpeed = 14f;     // 걷기 흔들림 속도
+        public float walkBobbingAmount = 0.05f;  // 걷기 흔들림 폭
+        public float sprintBobbingSpeed = 18f;   // 뛰기 흔들림 속도
+        public float sprintBobbingAmount = 0.08f; // 뛰기 흔들림 폭
+        private float _defaultCameraY = 0f;
+        private float _bobbingTimer = 0f;
+
+        [Header("점프 설정")]
+        public float jumpForce = 5f;             // 점프 뛰는 힘
+        public float groundCheckDistance = 1.1f; // 바닥을 감지하는 거리 (캐릭터 키에 맞춰 조절)
+        public LayerMask groundLayer = ~0;       // 바닥으로 인식할 레이어
+        private bool _isGrounded;
+        private bool _jumpRequested;
 
         [Header("체력 설정")]
         public float maxHealth = 100f;
@@ -33,6 +49,10 @@ namespace ProjectCap.Actors
         private Vector2 _input;
         private float _cameraRotationX = 0f; // 위아래 회전값 저장용
         private float _characterRotationY = 0f; // 좌우 회전값 저장용
+        
+        private float _currentSpeed;
+        private float _currentBobbingSpeed;
+        private float _currentBobbingAmount;
 
         public float CurrentHealth => _currentHealth;
 
@@ -41,6 +61,9 @@ namespace ProjectCap.Actors
             Instance = this;
             _currentHealth = maxHealth;
             _characterRotationY = transform.eulerAngles.y;
+            _currentSpeed = walkSpeed;
+            _currentBobbingSpeed = walkBobbingSpeed;
+            _currentBobbingAmount = walkBobbingAmount;
 
             // 1. Rigidbody 초기화
             _rb = GetComponent<Rigidbody>();
@@ -63,6 +86,12 @@ namespace ProjectCap.Actors
                 // [핵심 해결] 애니메이션이 스크립트의 회전/이동을 강제로 덮어쓰는(Root Motion) 현상 방지
                 _animator.applyRootMotion = false;
             }
+            
+            if (cameraTransform != null)
+            {
+                _defaultCameraY = cameraTransform.localPosition.y;
+            }
+            
             ConfigureRigidbody();
             FixEnvironment();
         }
@@ -108,13 +137,29 @@ namespace ProjectCap.Actors
             _input.x = Input.GetAxisRaw("Horizontal");
             _input.y = Input.GetAxisRaw("Vertical");
             
+            // 달리기(Sprint) 상태 체크 (앞으로 이동할 때만 뛰기 허용)
+            bool isSprinting = Input.GetKey(KeyCode.LeftShift) && _input.y > 0;
+            _currentSpeed = isSprinting ? sprintSpeed : walkSpeed;
+            _currentBobbingSpeed = isSprinting ? sprintBobbingSpeed : walkBobbingSpeed;
+            _currentBobbingAmount = isSprinting ? sprintBobbingAmount : walkBobbingAmount;
+
             // 마인크래프트식 시선 처리 함수 호출
             HandleMouseRotation();
 
+            float inputMagnitude = new Vector2(_input.x, _input.y).magnitude;
+
+            // 카메라 흔들림 처리
+            HandleHeadBobbing(inputMagnitude);
+
             if (_animator != null)
             {
-                float speed = new Vector2(_input.x, _input.y).magnitude;
-                _animator.SetFloat("Speed", speed * moveSpeed);
+                _animator.SetFloat("Speed", inputMagnitude * _currentSpeed);
+            }
+
+            // 점프 입력 처리 (바닥에 닿아있을 때만 가능)
+            if (Input.GetKeyDown(KeyCode.Space) && _isGrounded)
+            {
+                _jumpRequested = true;
             }
         }
 
@@ -139,13 +184,44 @@ namespace ProjectCap.Actors
             }
         }
 
+        private void HandleHeadBobbing(float inputMagnitude)
+        {
+            if (cameraTransform == null) return;
+
+            // 플레이어가 이동 중일 때 (약간의 여유값 0.1 부여)
+            if (inputMagnitude > 0.1f)
+            {
+                _bobbingTimer += Time.deltaTime * _currentBobbingSpeed;
+                
+                // Sine 곡선을 이용해 위아래로 흔들리는 계산
+                float newY = _defaultCameraY + Mathf.Sin(_bobbingTimer) * _currentBobbingAmount;
+                cameraTransform.localPosition = new Vector3(
+                    cameraTransform.localPosition.x, 
+                    newY, 
+                    cameraTransform.localPosition.z);
+            }
+            else
+            {
+                // 정지 상태일 때는 카메라가 원래 위치로 부드럽게 복귀하도록 Lerp 사용
+                _bobbingTimer = 0f;
+                float newY = Mathf.Lerp(cameraTransform.localPosition.y, _defaultCameraY, Time.deltaTime * (_currentBobbingSpeed / 2f));
+                cameraTransform.localPosition = new Vector3(
+                    cameraTransform.localPosition.x, 
+                    newY, 
+                    cameraTransform.localPosition.z);
+            }
+        }
+
         private void FixedUpdate()
         {
             if (_rb == null) return;
 
+            // 바닥 체크: 캐릭터 중심(transform.position)에서 아래로 레이캐스트를 쏴서 바닥 확인
+            _isGrounded = Physics.Raycast(transform.position, Vector3.down, groundCheckDistance, groundLayer);
+
             // 1. 이동 처리 (캐릭터가 바라보는 방향 기준으로 앞뒤좌우 이동)
             Vector3 moveVec = (transform.right * _input.x + transform.forward * _input.y).normalized;
-            Vector3 targetPosition = _rb.position + moveVec * moveSpeed * Time.fixedDeltaTime;
+            Vector3 targetPosition = _rb.position + moveVec * _currentSpeed * Time.fixedDeltaTime;
 
             // Y축(높이)은 리지드바디의 물리 법칙 유지
             targetPosition.y = _rb.position.y;
@@ -158,6 +234,15 @@ namespace ProjectCap.Actors
                 Debug.LogWarning("[Player] 추락 감지! 좌표를 초기화합니다.");
             }
             _rb.MovePosition(targetPosition);
+
+            // 2. 점프 물리 처리
+            if (_jumpRequested)
+            {
+                // Y축 속도를 0으로 초기화하여, 경사로 등에서 점프할 때 높이가 달라지는 현상 방지
+                _rb.linearVelocity = new Vector3(_rb.linearVelocity.x, 0f, _rb.linearVelocity.z); 
+                _rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+                _jumpRequested = false;
+            }
         }
 
         public void TakeDamage(float amount)
