@@ -33,8 +33,8 @@ Transform:
   m_GameObject: {fileID: 3667828682763429969}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 3, y: 3, z: 3}
+  m_LocalPosition: {x: 0, y: 2, z: 0}
+  m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4228747620400779315}
@@ -149,7 +149,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyMovement
   _gravity: -9.81
   _groundCheckDistance: 0.2
-  _yOffset: 1
+  _yOffset: 2
   _groundLayer:
     serializedVersion: 2
     m_Bits: 0
@@ -271,8 +271,12 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1974243983493711947, guid: 3129cce4abf8f4d609bf935e20b1b92e, type: 3}
       propertyPath: m_Materials.Array.size
-      value: 2
+      value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 1974243983493711947, guid: 3129cce4abf8f4d609bf935e20b1b92e, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 56e2a95da8645874989dae61a3d88750, type: 2}
     - target: {fileID: 1974243983493711947, guid: 3129cce4abf8f4d609bf935e20b1b92e, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
