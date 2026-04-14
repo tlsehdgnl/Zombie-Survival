@@ -19,7 +19,7 @@ MonoBehaviour:
   attackRange: 15
   attackCooldown: 2
   expReward: 10
-  prefab: {fileID: 0}
+  prefab: {fileID: 3667828682763429969, guid: 9e9c14229d6853642bf29eed05294638, type: 3}
   projectilePrefab: {fileID: 8336815610929027818, guid: c09989cef7159c040938aea03bd2b86e, type: 3}
   projectileSpeed: 12
   projectileLifeTime: 3
