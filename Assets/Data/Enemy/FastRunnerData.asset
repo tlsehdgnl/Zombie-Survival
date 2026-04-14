@@ -19,4 +19,4 @@ MonoBehaviour:
   attackRange: 1
   attackCooldown: 1
   expReward: 10
-  prefab: {fileID: 3667828682763429969, guid: 93da01769fdf7fc41885e503f16aa078, type: 3}
+  prefab: {fileID: 3667828682763429969, guid: 00547f5dcc41bbd458a2f63bd91a367f, type: 3}

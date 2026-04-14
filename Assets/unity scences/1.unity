@@ -558,8 +558,12 @@ MonoBehaviour:
   waveDataList:
   - {fileID: 11400000, guid: 96cd39ce04fd45d46a94b44159e17925, type: 2}
   - {fileID: 11400000, guid: d1576a6a9d7cf134e9215688d5cc68db, type: 2}
+  - {fileID: 11400000, guid: 5ed77e4ea65ef6045bca4a55e8655bcd, type: 2}
+  - {fileID: 11400000, guid: a37f8496a19f34043abe46dcd66ce235, type: 2}
   spawnRadius: 25
   spawnHeight: 1.26
+  triggerDistance: 20
+  showGizmos: 1
 --- !u!4 &1810824803
 Transform:
   m_ObjectHideFlags: 0
