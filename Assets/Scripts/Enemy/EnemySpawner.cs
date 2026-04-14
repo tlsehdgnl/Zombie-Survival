@@ -108,6 +108,7 @@ namespace ProjectCap.Core
 
         private void TransitionToNextWave()
         {
+            ClearAllEnemies();
             _currentWaveIndex++;
             _waveTimer = 0f;
             
@@ -116,6 +117,20 @@ namespace ProjectCap.Core
                 _spawnTimer = CurrentWave.spawnInterval;
                 Debug.Log($"[EnemySpawner] 다음 웨이브 시작! (Wave Index: {_currentWaveIndex + 1})");
             }
+        }
+
+        private void ClearAllEnemies()
+        {
+            // 씬에 존재하는 모든 EnemyBase 컴포넌트를 찾습니다.
+            EnemyBase[] remainingEnemies = Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None);
+            foreach (var enemy in remainingEnemies)
+            {
+                if (enemy != null && enemy.gameObject.activeSelf)
+                {
+                    enemy.Clear();
+                }
+            }
+            Debug.Log($"[EnemySpawner] 웨이브 종료: {remainingEnemies.Length}마리의 적을 제거했습니다.");
         }
 
         private void SpawnEnemy()
