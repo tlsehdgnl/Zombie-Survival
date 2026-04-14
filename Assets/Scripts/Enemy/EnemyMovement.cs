@@ -93,7 +93,28 @@ namespace ProjectCap.Actors.Enemy
             }
             else
             {
-                _agent.SetDestination(TestPlayerMovement.Instance.transform.position);
+                // 플레이어 위치와 나의 현재 위치를 비교하여 실시간으로 가장 가까운 주변 지점을 목적지로 설정
+                Vector3 playerPos = TestPlayerMovement.Instance.transform.position;
+                float attackDist = 1.5f;
+
+                // 플레이어에서 나(적)를 향하는 방향 벡터 계산
+                Vector3 directionToEnemy = transform.position - playerPos;
+                directionToEnemy.y = 0; // 높이 차이는 무시
+
+                // 방향 벡터를 정규화(길이를 1로 만듦)
+                if (directionToEnemy.sqrMagnitude > 0.001f)
+                {
+                    directionToEnemy.Normalize();
+                }
+                else
+                {
+                    // 너무 가까워서 방향을 잡기 힘들 때는 정면 방향 사용
+                    directionToEnemy = Vector3.forward;
+                }
+
+                // 플레이어 위치에서 나를 향하는 방향으로 attackDist만큼 떨어진 곳을 최종 목적지로 설정
+                Vector3 targetPos = playerPos + (directionToEnemy * attackDist);
+                _agent.SetDestination(targetPos);
                 
                 // 이동 방향 결정
                 Vector3 moveDirection = _agent.desiredVelocity.normalized;
@@ -104,8 +125,7 @@ namespace ProjectCap.Actors.Enemy
                 horizontalVelocity += Vector3.ClampMagnitude(separationForce * separationStrength, _moveSpeed);
 
                 // 회전 처리 (항상 플레이어를 향해 정면 고정)
-                Vector3 targetPos = TestPlayerMovement.Instance.transform.position;
-                Vector3 lookDir = targetPos - transform.position;
+                Vector3 lookDir = playerPos - transform.position;
                 lookDir.y = 0;
 
                 if (lookDir != Vector3.zero)
