@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 486c0fc246dc413459ec40d7b9bcba90, type: 3}
+  m_Name: AK74
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Weapons.WeaponData
+  weaponName: AK74
+  weaponModelPrefab: {fileID: 100000, guid: 6f966b9a7c817ed49973b4a8762cbbdf, type: 3}
+  projectilePrefab: {fileID: 0}
+  damage: 10
+  attackRange: 10
+  attackInterval: 1
+  projectileSpeed: 15
+  maxLevel: 5

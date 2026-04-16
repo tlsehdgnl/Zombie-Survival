@@ -12,7 +12,43 @@ namespace ProjectCap.Weapons
 {
     public class TargetingSystem : MonoBehaviour
     {
-        // TODO: 효율적인 적 탐색 메서드 구현
-        // TODO: Physics.OverlapSphere 최적화 및 결과 캐싱 로직
+        public static TargetingSystem Instance { get; private set; }
+
+        [Header("설정")]
+        [SerializeField] private LayerMask enemyLayer;
+        [SerializeField] private int maxDetectionCount = 20;
+
+        private Collider[] _results;
+
+        private void Awake()
+        {
+            Instance = this;
+            _results = new Collider[maxDetectionCount];
+        }
+
+        /// <summary>
+        /// 특정 위치에서 가장 가까운 적의 Transform을 반환합니다.
+        /// </summary>
+        public Transform GetNearestEnemy(Vector3 center, float radius)
+        {
+            int count = Physics.OverlapSphereNonAlloc(center, radius, _results, enemyLayer);
+            
+            if (count == 0) return null;
+
+            Transform nearest = null;
+            float minDistance = float.MaxValue;
+
+            for (int i = 0; i < count; i++)
+            {
+                float distance = Vector3.SqrMagnitude(_results[i].transform.position - center);
+                if (distance < minDistance)
+                {
+                    minDistance = distance;
+                    nearest = _results[i].transform;
+                }
+            }
+
+            return nearest;
+        }
     }
 }
