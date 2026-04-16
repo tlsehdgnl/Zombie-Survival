@@ -16,7 +16,7 @@ MonoBehaviour:
   duration: 5
   spawnableEnemies:
   - enemyData: {fileID: 11400000, guid: 0414fe36dabc2da41b337d682a0d9380, type: 2}
-    spawnProbability: 1
+    spawnProbability: 0.351
   spawnInterval: 3
   spawnCountAtOnce: 1
   healthMultiplier: 1

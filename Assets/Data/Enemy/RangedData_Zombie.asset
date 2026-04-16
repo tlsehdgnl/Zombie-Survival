@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75345e03ea1717f4b9cd834f145d2322, type: 3}
+  m_Name: RangedData_Zombie
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.RangedEnemyData
+  enemyName: Ranged Zombie
+  maxHealth: 3
+  moveSpeed: 3
+  attackDamage: 5
+  attackRange: 15
+  attackCooldown: 2
+  expReward: 10
+  prefab: {fileID: 3667828682763429969, guid: 9e9c14229d6853642bf29eed05294638, type: 3}
+  projectilePrefab: {fileID: 8336815610929027818, guid: c09989cef7159c040938aea03bd2b86e, type: 3}
+  projectileSpeed: 12
+  projectileLifeTime: 3

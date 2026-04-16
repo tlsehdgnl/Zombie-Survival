@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb550ca7cfdcf2240abe61808e448f83, type: 3}
   m_Name: wave2
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.WaveData
-  waveIndex: 0
-  duration: 60
+  waveIndex: 1
+  duration: 5
   spawnableEnemies:
   - enemyData: {fileID: 11400000, guid: 0414fe36dabc2da41b337d682a0d9380, type: 2}
-    spawnProbability: 0.7
-  - enemyData: {fileID: 11400000, guid: b19d177f4c36ae44dab5c07de18fcd4f, type: 2}
-    spawnProbability: 0.3
+    spawnProbability: 0.2
+  - enemyData: {fileID: 11400000, guid: 7a52761a82dc29746b0f5a01314d4b01, type: 2}
+    spawnProbability: 1
   spawnInterval: 3
   spawnCountAtOnce: 3
   healthMultiplier: 1.2

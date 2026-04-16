@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb550ca7cfdcf2240abe61808e448f83, type: 3}
+  m_Name: wave4
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.WaveData
+  waveIndex: 3
+  duration: 999
+  spawnableEnemies:
+  - enemyData: {fileID: 11400000, guid: 0414fe36dabc2da41b337d682a0d9380, type: 2}
+    spawnProbability: 1
+  - enemyData: {fileID: 11400000, guid: 7a52761a82dc29746b0f5a01314d4b01, type: 2}
+    spawnProbability: 0.3
+  - enemyData: {fileID: 11400000, guid: b19d177f4c36ae44dab5c07de18fcd4f, type: 2}
+    spawnProbability: 0.2
+  - enemyData: {fileID: 11400000, guid: 28637a9da87c9e44fae2ae0dc6310482, type: 2}
+    spawnProbability: 0.254
+  spawnInterval: 2
+  spawnCountAtOnce: 5
+  healthMultiplier: 1.5
+  speedMultiplier: 1.2

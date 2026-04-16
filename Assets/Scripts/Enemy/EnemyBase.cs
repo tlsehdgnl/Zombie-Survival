@@ -222,6 +222,18 @@ namespace ProjectCap.Actors
         [Header("전리품 설정")]
         [SerializeField] protected GameObject expGemPrefab;
 
+        /// <summary>
+        /// 웨이브 종료 시 보상 없이 즉시 풀로 되돌립니다.
+        /// </summary>
+        public void Clear()
+        {
+            if (UpdateManager.Instance != null)
+            {
+                UpdateManager.Instance.Unregister(this);
+            }
+            PoolManager.Instance.Release(enemyData.prefab, gameObject);
+        }
+
         public virtual void OnDeath()
         {
             if (expGemPrefab != null)
