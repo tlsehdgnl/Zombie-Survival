@@ -14,16 +14,13 @@ using ProjectCap.Utils;
 
 namespace ProjectCap.Actors
 {
-    /// <summary>
-    /// 적의 현재 행동 상태를 정의합니다.
-    /// </summary>
     public enum EnemyState
     {
         None,
-        Chasing,    // 플레이어 추적 중
-        Attacking,  // 공격 중
-        Knockback,  // 피격되어 밀려나는 중
-        Dead        // 사망 처리 중
+        Chasing,
+        Attacking,
+        Knockback,
+        Dead
     }
 
     public class EnemyBase : MonoBehaviour, IUpdatable
@@ -31,12 +28,12 @@ namespace ProjectCap.Actors
         [Header("데이터 설정")]
         [SerializeField] protected EnemyData enemyData;
         
-        [Header("현재 상태 (디버그용)")]
+        [Header("현재 상태")]
         [SerializeField] private EnemyState currentState = EnemyState.None;
 
         protected EnemyMovement movement;
         protected EnemyHealth health;
-        protected Animator animator; // 애니메이터 추가
+        protected Animator animator;
         private float _lastAttackTime;
 
         protected virtual void Awake()
@@ -45,12 +42,11 @@ namespace ProjectCap.Actors
             health = GetComponent<EnemyHealth>();
             animator = GetComponentInChildren<Animator>(); 
 
-            // 중요: 모델(자식)의 위치가 부모와 어긋나지 않도록 강제 초기화
             if (animator != null)
             {
                 animator.transform.localPosition = Vector3.zero;
                 animator.transform.localRotation = Quaternion.identity;
-                animator.applyRootMotion = false; // 루트 모션이 모든 문제의 원인일 확률이 큽니다.
+                animator.applyRootMotion = false;
             }
         }
 
@@ -62,20 +58,12 @@ namespace ProjectCap.Actors
         protected virtual void OnEnable()
         {
             Initialize();
-            ChangeState(EnemyState.Chasing);
-            
-            if (UpdateManager.Instance != null)
-            {
-                UpdateManager.Instance.Register(this);
-            }
+            if (UpdateManager.Instance != null) UpdateManager.Instance.Register(this);
         }
 
         protected virtual void OnDisable()
         {
-            if (UpdateManager.Instance != null)
-            {
-                UpdateManager.Instance.Unregister(this);
-            }
+            if (UpdateManager.Instance != null) UpdateManager.Instance.Unregister(this);
             currentState = EnemyState.None;
         }
 
@@ -84,32 +72,34 @@ namespace ProjectCap.Actors
             if (enemyData == null) return;
             
             if (health != null) health.Initialize(enemyData.maxHealth * healthMultiplier);
-            if (movement != null) movement.Initialize(enemyData.moveSpeed * speedMultiplier);
+            if (movement != null) movement.Initialize(enemyData.moveSpeed * speedMultiplier, enemyData.attackRange);
             _lastAttackTime = 0f;
 
-            // 모델이 꺼져있다면 강제로 켬 (유령 현상 방지)
+            ChangeState(EnemyState.Chasing);
+
             if (animator != null && !animator.gameObject.activeSelf)
             {
                 animator.gameObject.SetActive(true);
             }
         }
 
-        /// <summary>
-        /// 적의 상태를 안전하게 변경하고 상태 진입 로직을 수행합니다.
-        /// </summary>
         public void ChangeState(EnemyState newState)
         {
             if (currentState == newState) return;
-
             currentState = newState;
 
-            // 새로운 상태 진입 시 애니메이션 처리
             if (animator != null)
             {
                 switch (currentState)
                 {
+                    case EnemyState.Chasing:
+                        animator.SetBool("IsInAttackRange", false);
+                        break;
                     case EnemyState.Attacking:
-                        animator.SetTrigger("Attack");
+                        animator.SetBool("IsInAttackRange", true);
+                        // 첫 공격 시점을 현재 시간으로 기록하여 UpdateAttacking에서의 중복 실행 방지
+                        _lastAttackTime = Time.time;
+                        Attack();
                         break;
                     case EnemyState.Dead:
                         animator.SetTrigger("Die");
@@ -117,17 +107,13 @@ namespace ProjectCap.Actors
                 }
             }
 
-            if (currentState == EnemyState.Dead)
-            {
-                OnDeath();
-            }
+            if (currentState == EnemyState.Dead) OnDeath();
         }
 
         public virtual void OnUpdate(float deltaTime)
         {
             if (TestPlayerMovement.Instance == null || enemyData == null || currentState == EnemyState.Dead) return;
 
-            // 1. 상태별 업데이트 로직
             switch (currentState)
             {
                 case EnemyState.Chasing:
@@ -141,12 +127,11 @@ namespace ProjectCap.Actors
                     break;
             }
 
-            // 2. 애니메이터 속도 파라미터 업데이트
+            // 애니메이션 속도 파라미터는 항상 물리적 속도와 동기화
             if (animator != null)
             {
-                // 이동 중일 때만 속도 값을 전달 (애니메이터의 Speed 파라미터 이름이 "Speed"여야 함)
-                float currentSpeed = (currentState == EnemyState.Chasing) ? enemyData.moveSpeed : 0f;
-                animator.SetFloat("Speed", currentSpeed);
+                float physicalSpeed = (movement != null) ? movement.CurrentSpeed : 0f;
+                animator.SetFloat("Speed", physicalSpeed);
             }
         }
 
@@ -154,10 +139,21 @@ namespace ProjectCap.Actors
         {
             if (movement == null) return;
 
-            // 1. 이동 수행
+            // 핵심: 추적 상태여도 "공격 애니메이션"이 완전히 끝나지 않았다면 이동을 시작하지 않음 (동시 출발 보장)
+            if (animator != null)
+            {
+                var stateInfo = animator.GetCurrentAnimatorStateInfo(0);
+                if (stateInfo.IsTag("Attack") || stateInfo.IsName("Attack") || stateInfo.IsName("AttackState"))
+                {
+                    // 애니메이션이 끝나고 다음 상태로 넘어가는 중(Transition)이 아닐 때까지 대기
+                    movement.ApplyGravityOnly(deltaTime);
+                    return;
+                }
+            }
+
+            // 걷기 애니메이션이 확실히 시작된 시점에만 실제 이동 수행
             movement.OnUpdate(deltaTime);
 
-            // 2. 공격 범위 체크 (공격 상태로 전환 조건)
             float distanceToPlayer = Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position);
             if (distanceToPlayer <= enemyData.attackRange)
             {
@@ -167,15 +163,27 @@ namespace ProjectCap.Actors
 
         protected virtual void UpdateAttacking(float deltaTime)
         {
-            // 공격 범위 밖으로 나가면 다시 추적 상태로
+            if (movement != null) movement.ApplyGravityOnly(deltaTime);
+
+            if (animator != null)
+            {
+                var stateInfo = animator.GetCurrentAnimatorStateInfo(0);
+                // 수정: 1.0f(100%) 대신 0.8f(80%)만 재생되어도 탈출 가능하게 변경
+                if (stateInfo.IsTag("Attack") || stateInfo.IsName("Attack") || stateInfo.IsName("AttackState"))
+                {
+                    if (stateInfo.normalizedTime < 0.8f) return;
+                }
+            }
+
             float distanceToPlayer = Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position);
+            
+            // 공격이 어느 정도 끝났고, 범위를 벗어났을 때 즉시 추적으로 전환
             if (distanceToPlayer > enemyData.attackRange)
             {
                 ChangeState(EnemyState.Chasing);
                 return;
             }
 
-            // 공격 쿨타임 확인 및 실행
             if (Time.time >= _lastAttackTime + enemyData.attackCooldown)
             {
                 Attack();
@@ -186,15 +194,8 @@ namespace ProjectCap.Actors
         protected virtual void UpdateKnockback(float deltaTime)
         {
             if (movement == null) return;
-
-            // 넉백 이동 수행
             movement.OnUpdate(deltaTime);
-
-            // 넉백이 거의 멈추면 다시 추적 상태로 전환
-            if (!movement.IsKnockbackActive())
-            {
-                ChangeState(EnemyState.Chasing);
-            }
+            if (!movement.IsKnockbackActive()) ChangeState(EnemyState.Chasing);
         }
 
         protected virtual void Attack()
@@ -202,16 +203,13 @@ namespace ProjectCap.Actors
             if (TestPlayerMovement.Instance != null)
             {
                 TestPlayerMovement.Instance.TakeDamage(enemyData.attackDamage);
+                if (animator != null) animator.SetTrigger("Attack");
             }
         }
 
-        /// <summary>
-        /// 피격 시 외부(EnemyHealth 등)에서 호출하여 넉백 상태로 전환합니다.
-        /// </summary>
         public void ApplyKnockback(Vector3 direction, float force)
         {
             if (currentState == EnemyState.Dead) return;
-            
             if (movement != null)
             {
                 movement.ApplyKnockback(direction, force);
@@ -222,32 +220,67 @@ namespace ProjectCap.Actors
         [Header("전리품 설정")]
         [SerializeField] protected GameObject expGemPrefab;
 
-        /// <summary>
-        /// 웨이브 종료 시 보상 없이 즉시 풀로 되돌립니다.
-        /// </summary>
-        public void Clear()
-        {
-            if (UpdateManager.Instance != null)
-            {
-                UpdateManager.Instance.Unregister(this);
-            }
-            PoolManager.Instance.Release(enemyData.prefab, gameObject);
-        }
+        [Header("사망 연출 설정")]
+        [SerializeField] private string dissolvePropertyName = "_Dissolve"; // 쉐이더에 따라 _DissolveAmount 등으로 바뀔 수 있음
+        [SerializeField] private float dissolveDuration = 1.0f;
 
         public virtual void OnDeath()
         {
+            // 죽는 순간 충돌 판정 제거 (플레이어 이동 방해 금지)
+            var colliders = GetComponentsInChildren<Collider>();
+            foreach (var col in colliders) col.enabled = false;
+
+            // 이동 멈춤 (NavMeshAgent 정지 및 속도 초기화)
+            if (movement != null) movement.ApplyGravityOnly(0f);
+
+            // 사망 연출(Dissolve) 시작
+            StartCoroutine(StartDissolve());
+        }
+
+        private System.Collections.IEnumerator StartDissolve()
+        {
+            Renderer[] renderers = GetComponentsInChildren<Renderer>();
+            float elapsed = 0f;
+
+            // 1초 동안 서서히 사라짐
+            while (elapsed < dissolveDuration)
+            {
+                elapsed += Time.deltaTime;
+                float progress = Mathf.Clamp01(elapsed / dissolveDuration);
+
+                foreach (var renderer in renderers)
+                {
+                    if (renderer == null) continue;
+
+                    // 중요: 모든 머티리얼(배열)을 가져와서 각각 적용해야 함
+                    Material[] mats = renderer.materials;
+                    foreach (var mat in mats)
+                    {
+                        if (mat != null && mat.HasProperty(dissolvePropertyName))
+                        {
+                            mat.SetFloat(dissolvePropertyName, progress);
+                        }
+                    }
+                }
+                yield return null;
+            }
+
+            // 연출이 끝난 후 전리품 생성 및 풀링 회수
             if (expGemPrefab != null)
             {
                 GameObject gemGo = PoolManager.Instance.Get(expGemPrefab);
                 gemGo.transform.position = transform.position;
-                
                 ExpGem gem = gemGo.GetComponent<ExpGem>();
-                if (gem != null)
-                {
-                    gem.Initialize(enemyData.expReward, expGemPrefab);
-                }
+                if (gem != null) gem.Initialize(enemyData.expReward, expGemPrefab);
             }
 
+            // 최종 회수
+            PoolManager.Instance.Release(enemyData.prefab, gameObject);
+        }
+
+        public void Clear()
+        {
+            if (UpdateManager.Instance != null) UpdateManager.Instance.Unregister(this);
             PoolManager.Instance.Release(enemyData.prefab, gameObject);
         }
     }
