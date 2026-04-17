@@ -135,6 +135,8 @@ MonoBehaviour:
   enemyData: {fileID: 11400000, guid: b19d177f4c36ae44dab5c07de18fcd4f, type: 2}
   currentState: 0
   expGemPrefab: {fileID: 2751123977717108225, guid: 478d5fb6c6a85794baeb12a80ad19bea, type: 3}
+  dissolvePropertyName: _Dissolve
+  dissolveDuration: 1
 --- !u!114 &2255259545474034362
 MonoBehaviour:
   m_ObjectHideFlags: 0
