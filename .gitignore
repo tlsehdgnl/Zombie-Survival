@@ -63,3 +63,7 @@ ehthumbs.db
 Thumbs.db
 Assets/zombie asset/Zombie Run.fbx
 Assets/zombie asset/Zombie Run.fbx.meta
+
+# Large Files (Exceeding 100MB)
+Assets/Prefabs/Enemy/runner/Ch10_nonPBR@Zombie Punching 1.fbx
+Assets/Prefabs/Enemy/runner/Ch10_nonPBR@Zombie Punching 1.fbx.meta
