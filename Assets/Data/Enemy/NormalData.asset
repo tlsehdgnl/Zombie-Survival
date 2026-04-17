@@ -16,7 +16,7 @@ MonoBehaviour:
   maxHealth: 5
   moveSpeed: 2
   attackDamage: 5
-  attackRange: 1
+  attackRange: 1.3
   attackCooldown: 1
   expReward: 10
   prefab: {fileID: 3667828682763429969, guid: d22b156a4be30b0488fb43744d65f3a7, type: 3}

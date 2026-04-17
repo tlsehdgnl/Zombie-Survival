@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Tanker_Override
+  m_Controller: {fileID: 9100000, guid: 001605ecf20533d4c94802a664eb8939, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: -203655887218126122, guid: 448893da761da4516b7bc772d0669baa, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: 448893da761da4516b7bc772d0669baa, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: 4dee625b22c9c4891b49c964da45956c, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: 4dee625b22c9c4891b49c964da45956c, type: 3}
+  - m_OriginalClip: {fileID: -203655887218126122, guid: e3d750acae4004747a42bdca5cc3faeb, type: 3}
+    m_OverrideClip: {fileID: -203655887218126122, guid: e3d750acae4004747a42bdca5cc3faeb, type: 3}
