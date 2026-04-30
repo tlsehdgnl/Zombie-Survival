@@ -161,7 +161,12 @@ namespace ProjectCap.Core
             if (enemyBase != null)
             {
                 enemyBase.SetData(data);
-                enemyBase.Initialize(CurrentWave.healthMultiplier, CurrentWave.speedMultiplier);
+                enemyBase.Initialize(
+                    CurrentWave.healthMultiplier, 
+                    CurrentWave.speedMultiplier, 
+                    CurrentWave.damageMultiplier,
+                    CurrentWave.expMultiplier
+                );
             }
         }
 

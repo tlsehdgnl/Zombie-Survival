@@ -35,11 +35,20 @@ namespace ProjectCap.Actors.Enemy
             _currentHealth -= amount;
 
             // 넉백 적용: 플레이어 반대 방향으로 밀려남
-            if (_owner != null && TestPlayerMovement.Instance != null)
+            if (_owner != null && TestPlayerMovement.Instance != null && _owner.EnemyData != null)
             {
-                Vector3 knockbackDir = (transform.position - TestPlayerMovement.Instance.transform.position).normalized;
-                knockbackDir.y = 0;
-                _owner.ApplyKnockback(knockbackDir, 5f); // 넉백 힘 기본값 5f
+                float resistance = _owner.EnemyData.knockbackResistance;
+                if (resistance < 1.0f)
+                {
+                    Vector3 knockbackDir = (transform.position - TestPlayerMovement.Instance.transform.position).normalized;
+                    knockbackDir.y = 0;
+                    
+                    float finalForce = 5f * (1.0f - resistance);
+                    if (finalForce > 0.1f)
+                    {
+                        _owner.ApplyKnockback(knockbackDir, finalForce);
+                    }
+                }
             }
 
             if (_currentHealth <= 0)

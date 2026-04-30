@@ -32,9 +32,9 @@ namespace ProjectCap.Actors.Enemy
             }
         }
 
-        public override void Initialize(float healthMultiplier = 1, float speedMultiplier = 1)
+        public override void Initialize(float healthMultiplier = 1, float speedMultiplier = 1, float damageMultiplier = 1, float expMultiplier = 1)
         {
-            base.Initialize(healthMultiplier, speedMultiplier);
+            base.Initialize(healthMultiplier, speedMultiplier, damageMultiplier, expMultiplier);
             
             if (enemyData is RangedEnemyData rd)
             {
@@ -96,8 +96,11 @@ namespace ProjectCap.Actors.Enemy
         {
             if (_rangedData == null || _rangedData.projectilePrefab == null)
             {
-                // 데이터가 없을 경우 기본 대미지 처리 (폴백)
-                base.Attack();
+                // 데이터가 없을 경우 배율이 적용된 대미지 처리 (폴백)
+                if (TestPlayerMovement.Instance != null)
+                {
+                    TestPlayerMovement.Instance.TakeDamage(_currentDamage);
+                }
                 return;
             }
 
@@ -120,7 +123,7 @@ namespace ProjectCap.Actors.Enemy
                 projectile.Initialize(
                     fireDir, 
                     _rangedData.projectileSpeed, 
-                    _rangedData.attackDamage, 
+                    _currentDamage, 
                     _rangedData.projectileLifeTime, 
                     _rangedData.projectilePrefab
                 );

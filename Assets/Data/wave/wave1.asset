@@ -20,4 +20,6 @@ MonoBehaviour:
   spawnInterval: 3
   spawnCountAtOnce: 1
   healthMultiplier: 1
+  damageMultiplier: 1
+  expMultiplier: 1
   speedMultiplier: 1

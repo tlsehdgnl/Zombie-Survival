@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: FastRunnerData
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyData
   enemyName: FastRunner
-  maxHealth: 20
+  maxHealth: 30
   moveSpeed: 5
   attackDamage: 5
   attackRange: 1
-  attackCooldown: 1
+  attackCooldown: 0.5
+  knockbackResistance: 0
   expReward: 10
   prefab: {fileID: 3667828682763429969, guid: 00547f5dcc41bbd458a2f63bd91a367f, type: 3}

@@ -13,11 +13,12 @@ MonoBehaviour:
   m_Name: RangedData_Zombie
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.RangedEnemyData
   enemyName: Ranged Zombie
-  maxHealth: 3
+  maxHealth: 50
   moveSpeed: 2
-  attackDamage: 5
+  attackDamage: 20
   attackRange: 15
-  attackCooldown: 3
+  attackCooldown: 2
+  knockbackResistance: 0
   expReward: 10
   prefab: {fileID: 3667828682763429969, guid: 9e9c14229d6853642bf29eed05294638, type: 3}
   projectilePrefab: {fileID: 8336815610929027818, guid: c09989cef7159c040938aea03bd2b86e, type: 3}

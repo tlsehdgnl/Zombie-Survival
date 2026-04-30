@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: TankerData
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyData
   enemyName: Tanker
-  maxHealth: 500
+  maxHealth: 200
   moveSpeed: 0.7
-  attackDamage: 20
+  attackDamage: 40
   attackRange: 2.3
-  attackCooldown: 3
+  attackCooldown: 2.5
+  knockbackResistance: 0.9
   expReward: 50
   prefab: {fileID: 3667828682763429969, guid: 09321a01dd984044689751de67e3607f, type: 3}

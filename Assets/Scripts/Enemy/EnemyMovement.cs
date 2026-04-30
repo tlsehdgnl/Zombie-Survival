@@ -177,7 +177,8 @@ namespace ProjectCap.Actors.Enemy
         {
             Vector3 rayStart = transform.position + Vector3.up * 0.1f;
             float rayDistance = _yOffset + _groundCheckDistance + 0.1f;
-            _isGrounded = Physics.Raycast(rayStart, Vector3.down, out hit, rayDistance, _groundLayer);
+            // QueryTriggerInteraction.Ignore를 추가하여 화살 같은 트리거 콜라이더를 지면으로 인식하지 않게 함
+            _isGrounded = Physics.Raycast(rayStart, Vector3.down, out hit, rayDistance, _groundLayer, QueryTriggerInteraction.Ignore);
             Debug.DrawRay(rayStart, Vector3.down * rayDistance, _isGrounded ? Color.green : Color.red);
         }
 

@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 6832569735437956796}
   - component: {fileID: 4266806167702494216}
   - component: {fileID: 584971977382197994}
+  - component: {fileID: 2805193259493634285}
   m_Layer: 0
   m_Name: Tanker
   m_TagString: Enemy
@@ -154,7 +155,7 @@ MonoBehaviour:
   _yOffset: 2
   _groundLayer:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 55
   separationRadius: 1.2
   separationStrength: 2
   _acceleration: 15
@@ -208,6 +209,33 @@ Animation:
   m_AnimatePhysics: 0
   m_UpdateMode: 0
   m_CullingType: 0
+--- !u!54 &2805193259493634285
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3667828682763429969}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1001 &7005402126682654099
 PrefabInstance:
   m_ObjectHideFlags: 0

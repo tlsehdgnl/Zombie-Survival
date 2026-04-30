@@ -27,6 +27,7 @@ namespace ProjectCap.Actors
     {
         [Header("데이터 설정")]
         [SerializeField] protected EnemyData enemyData;
+        public EnemyData EnemyData => enemyData;
         
         [Header("현재 상태")]
         [SerializeField] private EnemyState currentState = EnemyState.None;
@@ -35,6 +36,8 @@ namespace ProjectCap.Actors
         protected EnemyHealth health;
         protected Animator animator;
         private float _lastAttackTime;
+        protected float _currentDamage;
+        protected int _currentExp;
 
         protected virtual void Awake()
         {
@@ -67,12 +70,15 @@ namespace ProjectCap.Actors
             currentState = EnemyState.None;
         }
 
-        public virtual void Initialize(float healthMultiplier = 1.0f, float speedMultiplier = 1.0f)
+        public virtual void Initialize(float healthMultiplier = 1.0f, float speedMultiplier = 1.0f, float damageMultiplier = 1.0f, float expMultiplier = 1.0f)
         {
             if (enemyData == null) return;
             
             if (health != null) health.Initialize(enemyData.maxHealth * healthMultiplier);
             if (movement != null) movement.Initialize(enemyData.moveSpeed * speedMultiplier, enemyData.attackRange);
+            
+            _currentDamage = enemyData.attackDamage * damageMultiplier;
+            _currentExp = Mathf.RoundToInt(enemyData.expReward * expMultiplier);
             _lastAttackTime = 0f;
 
             ChangeState(EnemyState.Chasing);
@@ -202,7 +208,7 @@ namespace ProjectCap.Actors
         {
             if (TestPlayerMovement.Instance != null)
             {
-                TestPlayerMovement.Instance.TakeDamage(enemyData.attackDamage);
+                TestPlayerMovement.Instance.TakeDamage(_currentDamage);
                 if (animator != null) animator.SetTrigger("Attack");
             }
         }
@@ -271,7 +277,7 @@ namespace ProjectCap.Actors
                 GameObject gemGo = PoolManager.Instance.Get(expGemPrefab);
                 gemGo.transform.position = transform.position;
                 ExpGem gem = gemGo.GetComponent<ExpGem>();
-                if (gem != null) gem.Initialize(enemyData.expReward, expGemPrefab);
+                if (gem != null) gem.Initialize(_currentExp, expGemPrefab);
             }
 
             // 최종 회수

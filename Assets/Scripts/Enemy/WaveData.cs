@@ -33,6 +33,8 @@ namespace ProjectCap.Actors.Enemy
         
         [Header("난이도 보너스")]
         public float healthMultiplier = 1.0f;
+        public float damageMultiplier = 1.0f;
+        public float expMultiplier = 1.0f;
         public float speedMultiplier = 1.0f;
     }
 }

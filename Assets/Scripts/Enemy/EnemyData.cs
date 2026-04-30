@@ -22,6 +22,7 @@ namespace ProjectCap.Actors.Enemy
         public float attackDamage = 5f;
         public float attackRange = 1f;
         public float attackCooldown = 1f;
+        [Range(0f, 1f)] public float knockbackResistance = 0f; // 넉백 저항력 (0: 그대로 밀림, 1: 안 밀림)
         
         [Header("보상")]
         public int expReward = 10;
