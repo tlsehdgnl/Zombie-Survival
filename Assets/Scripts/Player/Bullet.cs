@@ -5,7 +5,7 @@ public class Bullet : MonoBehaviour
 {
     public float speed = 100f;
     public float lifeTime = 3f;
-    public float damage = 10f;
+    public float damage = 30f;
 
     private void Start()
     {
