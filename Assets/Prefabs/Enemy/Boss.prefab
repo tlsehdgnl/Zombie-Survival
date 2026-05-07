@@ -9,6 +9,18 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
@@ -52,6 +64,24 @@ PrefabInstance:
       propertyPath: m_Name
       value: Boss
       objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 6bed9d4da7797ac48adc99d23c894d20, type: 2}
+    - target: {fileID: 5866666021909216657, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
+      propertyPath: m_WarningMessage
+      value: "\nBinding warning: Some generic clip(s) animate transforms that are
+        already bound by a Humanoid avatar. These transforms can only be changed
+        by Humanoid clips.\n\tTransform 'mixamorig:Hips'\n\tTransform 'mixamorig:LeftFoot'\n\tTransform
+        'mixamorig:LeftHandThumb2'\n\tTransform 'mixamorig:LeftHandIndex1'\n\tTransform
+        'mixamorig:RightHandRing2'\n\tTransform 'mixamorig:Spine1'\n\tTransform 'mixamorig:LeftToeBase'\n\tTransform
+        'mixamorig:LeftHandThumb3'\n\tTransform 'mixamorig:RightArm'\n\tTransform
+        'mixamorig:LeftLeg'\n\tand more ...\n\tFrom animation clip 'Mutant Breathing
+        Idle'\n\tFrom animation clip 'Mutant Jumping'\n\tFrom animation clip 'Mutant
+        Roaring'\n\tFrom animation clip 'Jump Attack'\n\tFrom animation clip 'Mutant
+        Swiping'\n\tFrom animation clip 'Mutant Punch'\n\tFrom animation clip 'Mutant
+        Dying'"
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -72,6 +102,11 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 8857757482145042475}
   m_SourcePrefab: {fileID: 100100000, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
+--- !u!95 &2859618915013389925 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
+  m_PrefabInstance: {fileID: 8558525845895697396}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &8792315343081172645 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
@@ -86,7 +121,7 @@ NavMeshAgent:
   m_GameObject: {fileID: 8792315343081172645}
   m_Enabled: 1
   m_AgentTypeID: 0
-  m_Radius: 0.5
+  m_Radius: 1.5
   m_Speed: 3.5
   m_Acceleration: 8
   avoidancePriority: 50
@@ -113,7 +148,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyMovement
   _gravity: -9.81
   _groundCheckDistance: 0.2
-  _yOffset: 1
+  _yOffset: 3
   _groundLayer:
     serializedVersion: 2
     m_Bits: 0
@@ -169,8 +204,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.Boss
   enemyData: {fileID: 11400000, guid: 049d199895554f848accbf7a10e449ea, type: 2}
   currentState: 0
+  animator: {fileID: 2859618915013389925}
   expGemPrefab: {fileID: 2751123977717108225, guid: 478d5fb6c6a85794baeb12a80ad19bea, type: 3}
   expGemOffset: {x: 0, y: 1, z: 0}
   dissolvePropertyName: _DissolveAmount
   dissolveDuration: 1
-  specialPatternCooldown: 10
+  dropHeight: 20
+  roarDuration: 2.5
