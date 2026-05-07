@@ -25,5 +25,7 @@ MonoBehaviour:
     spawnProbability: 1
   spawnInterval: 10
   spawnCountAtOnce: 3
-  healthMultiplier: 1.5
-  speedMultiplier: 1.2
+  healthMultiplier: 1.73
+  speedMultiplier: 1.73
+  expMultiplier: 10
+  damageMultiplier: 1.73

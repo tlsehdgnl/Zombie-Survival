@@ -161,7 +161,13 @@ namespace ProjectCap.Core
             if (enemyBase != null)
             {
                 enemyBase.SetData(data);
-                enemyBase.Initialize(CurrentWave.healthMultiplier, CurrentWave.speedMultiplier);
+                // 모든 배율(체력, 속도, 경험치, 공격력)을 포함하여 초기화
+                enemyBase.Initialize(
+                    CurrentWave.healthMultiplier, 
+                    CurrentWave.speedMultiplier, 
+                    CurrentWave.expMultiplier,
+                    CurrentWave.damageMultiplier
+                );
             }
         }
 

@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: RangedData_Zombie
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.RangedEnemyData
   enemyName: Ranged Zombie
-  maxHealth: 3
+  maxHealth: 50
   moveSpeed: 2
-  attackDamage: 5
+  attackDamage: 20
   attackRange: 15
   attackCooldown: 3
   expReward: 10
