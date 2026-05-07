@@ -112,6 +112,13 @@ namespace ProjectCap.Actors
 
         public virtual void OnUpdate(float deltaTime)
         {
+#if UNITY_EDITOR
+            if (Input.GetKeyDown(KeyCode.K))
+            {
+                ChangeState(EnemyState.Dead);
+                return;
+            }
+#endif
             if (TestPlayerMovement.Instance == null || enemyData == null || currentState == EnemyState.Dead) return;
 
             switch (currentState)
@@ -221,7 +228,7 @@ namespace ProjectCap.Actors
         [SerializeField] protected GameObject expGemPrefab;
 
         [Header("사망 연출 설정")]
-        [SerializeField] private string dissolvePropertyName = "_Dissolve"; // 쉐이더에 따라 _DissolveAmount 등으로 바뀔 수 있음
+        [SerializeField] private string dissolvePropertyName = "_DissolveAmount"; // 대부분의 쉐이더가 _DissolveAmount를 사용함
         [SerializeField] private float dissolveDuration = 1.0f;
 
         public virtual void OnDeath()
@@ -240,6 +247,17 @@ namespace ProjectCap.Actors
         private System.Collections.IEnumerator StartDissolve()
         {
             Renderer[] renderers = GetComponentsInChildren<Renderer>();
+            
+            // 머티리얼 캐싱: 매 프레임 renderer.materials를 호출하면 메모리 누수가 발생하므로 미리 가져옴
+            System.Collections.Generic.List<Material> targetMaterials = new System.Collections.Generic.List<Material>();
+            foreach (var renderer in renderers)
+            {
+                if (renderer != null)
+                {
+                    targetMaterials.AddRange(renderer.materials);
+                }
+            }
+
             float elapsed = 0f;
 
             // 1초 동안 서서히 사라짐
@@ -248,18 +266,11 @@ namespace ProjectCap.Actors
                 elapsed += Time.deltaTime;
                 float progress = Mathf.Clamp01(elapsed / dissolveDuration);
 
-                foreach (var renderer in renderers)
+                foreach (var mat in targetMaterials)
                 {
-                    if (renderer == null) continue;
-
-                    // 중요: 모든 머티리얼(배열)을 가져와서 각각 적용해야 함
-                    Material[] mats = renderer.materials;
-                    foreach (var mat in mats)
+                    if (mat != null && mat.HasProperty(dissolvePropertyName))
                     {
-                        if (mat != null && mat.HasProperty(dissolvePropertyName))
-                        {
-                            mat.SetFloat(dissolvePropertyName, progress);
-                        }
+                        mat.SetFloat(dissolvePropertyName, progress);
                     }
                 }
                 yield return null;
