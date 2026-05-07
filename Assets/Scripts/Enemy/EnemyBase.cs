@@ -29,7 +29,7 @@ namespace ProjectCap.Actors
 
         protected EnemyMovement movement;
         protected EnemyHealth health;
-        protected Animator animator;
+        [SerializeField] protected Animator animator;
         private float _lastAttackTime;
         private float _currentExpMultiplier = 1.0f; 
         protected float currentDamageMultiplier = 1.0f; 

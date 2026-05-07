@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyData
   enemyName: Tanker
   maxHealth: 200
-  moveSpeed: 0.7
+  moveSpeed: 1
   attackDamage: 40
   attackRange: 2.3
   attackCooldown: 3
