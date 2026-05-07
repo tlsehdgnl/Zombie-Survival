@@ -26,7 +26,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
       propertyPath: m_LocalPosition.z
@@ -70,17 +70,11 @@ PrefabInstance:
       objectReference: {fileID: 9100000, guid: 6bed9d4da7797ac48adc99d23c894d20, type: 2}
     - target: {fileID: 5866666021909216657, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
       propertyPath: m_WarningMessage
-      value: "\nBinding warning: Some generic clip(s) animate transforms that are
-        already bound by a Humanoid avatar. These transforms can only be changed
-        by Humanoid clips.\n\tTransform 'mixamorig:Hips'\n\tTransform 'mixamorig:LeftFoot'\n\tTransform
-        'mixamorig:LeftHandThumb2'\n\tTransform 'mixamorig:LeftHandIndex1'\n\tTransform
-        'mixamorig:RightHandRing2'\n\tTransform 'mixamorig:Spine1'\n\tTransform 'mixamorig:LeftToeBase'\n\tTransform
-        'mixamorig:LeftHandThumb3'\n\tTransform 'mixamorig:RightArm'\n\tTransform
-        'mixamorig:LeftLeg'\n\tand more ...\n\tFrom animation clip 'Mutant Breathing
-        Idle'\n\tFrom animation clip 'Mutant Jumping'\n\tFrom animation clip 'Mutant
-        Roaring'\n\tFrom animation clip 'Jump Attack'\n\tFrom animation clip 'Mutant
-        Swiping'\n\tFrom animation clip 'Mutant Punch'\n\tFrom animation clip 'Mutant
-        Dying'"
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -130,7 +124,7 @@ NavMeshAgent:
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
   m_AutoRepath: 1
-  m_Height: 2
+  m_Height: 1
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
@@ -187,9 +181,9 @@ CapsuleCollider:
   m_Enabled: 1
   serializedVersion: 2
   m_Radius: 0.5
-  m_Height: 1
+  m_Height: 2.6
   m_Direction: 1
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Center: {x: 0, y: 1.32, z: 0}
 --- !u!114 &8857757482145042475
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -210,4 +204,6 @@ MonoBehaviour:
   dissolvePropertyName: _DissolveAmount
   dissolveDuration: 1
   dropHeight: 20
-  roarDuration: 2.5
+  roarDuration: 6
+  dropDuration: 2
+  groundOffset: 1

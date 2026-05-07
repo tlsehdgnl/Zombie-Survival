@@ -14,6 +14,8 @@ namespace ProjectCap.Actors.Enemy
         [Header("Intro Settings")]
         [SerializeField] private float dropHeight = 20.0f; // 얼마나 높은 곳에서 떨어질지
         [SerializeField] private float roarDuration = 2.5f;
+        [SerializeField] private float dropDuration = 1.0f; // 추락 시간 (원래 속도로 원복)
+        [SerializeField] private float groundOffset = 3.0f; // EnemyMovement의 _yOffset(3.0)과 일치시킴
         private bool _isIntroPlaying = true;
 
         public override void Initialize(float healthMultiplier = 1, float speedMultiplier = 1, float expMultiplier = 1, float damageMultiplier = 1)
@@ -26,19 +28,24 @@ namespace ProjectCap.Actors.Enemy
         {
             _isIntroPlaying = true;
 
-            // 1. 하늘 위로 위치 이동
-            Vector3 startPos = transform.position;
-            startPos.y += dropHeight;
+            // 1. 정확한 지면 높이 계산 (Raycast)
+            float groundY = transform.position.y;
+            if (Physics.Raycast(transform.position + Vector3.up * 10f, Vector3.down, out RaycastHit hit, 20f))
+            {
+                groundY = hit.point.y;
+            }
+
+            // 2. 시작 및 목표 위치 설정 (groundOffset 적용)
+            Vector3 targetPos = new Vector3(transform.position.x, groundY + groundOffset, transform.position.z);
+
+            Vector3 startPos = targetPos + Vector3.up * dropHeight;
             transform.position = startPos;
 
-            // 2. 떨어지는 애니메이션 실행 (Jumping FBX)
+            // 3. 애니메이션 실행
             if (animator != null) animator.SetTrigger("Appear"); 
 
-            // 3. 바닥에 닿을 때까지 대기 (단순히 y좌표가 원래 위치로 돌아올 때까지)
+            // 4. 낙하 연출
             float elapsed = 0f;
-            float dropDuration = 1.0f; // 1초 동안 추락
-            Vector3 targetPos = new Vector3(startPos.x, startPos.y - dropHeight, startPos.z);
-
             while (elapsed < dropDuration)
             {
                 elapsed += Time.deltaTime;
@@ -46,15 +53,28 @@ namespace ProjectCap.Actors.Enemy
                 yield return null;
             }
 
-            // 4. 착지 및 포효 실행
+            // 5. 착지 완료 후 위치 고정
             transform.position = targetPos;
-            if (animator != null) animator.SetTrigger("Roar");
-            Debug.Log("[Boss] 쾅! 보스 착지 및 포효!");
 
+            // 추가: 포효하기 전에 플레이어를 즉시 바라보게 함
+            if (TestPlayerMovement.Instance != null)
+            {
+                Vector3 lookDir = TestPlayerMovement.Instance.transform.position - transform.position;
+                lookDir.y = 0; // 수평 회전만 적용
+                if (lookDir != Vector3.zero)
+                {
+                    transform.rotation = Quaternion.LookRotation(lookDir);
+                }
+            }
+
+            if (animator != null) animator.SetTrigger("Roar");
+            Debug.Log($"[Boss] 쾅! 보스 착지 완료. 플레이어를 향해 포효 시작.");
+
+            // 포효 애니메이션이 끝날 때까지 대기 (이 시간 동안 OnUpdate의 이동 로직은 무시됨)
             yield return new WaitForSeconds(roarDuration);
 
             _isIntroPlaying = false;
-        }
+            }
 
         public override void OnUpdate(float deltaTime)
         {
