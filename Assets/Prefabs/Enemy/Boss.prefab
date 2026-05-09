@@ -204,6 +204,8 @@ MonoBehaviour:
   dissolvePropertyName: _DissolveAmount
   dissolveDuration: 1
   dropHeight: 20
-  roarDuration: 6
   dropDuration: 2
-  groundOffset: 1
+  landingDelay: 2
+  roarDuration: 6
+  landingHeight: 10
+  normalHeight: 1
