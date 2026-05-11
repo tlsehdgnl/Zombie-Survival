@@ -7,6 +7,7 @@
  */
 
 using UnityEngine;
+using UnityEngine.UI;
 using ProjectCap.Utils;
 
 namespace ProjectCap.Actors
@@ -30,6 +31,12 @@ namespace ProjectCap.Actors
         public float staminaDrainRate = 30f; // 달릴 때 1초당 닳는 양
         public float staminaRegenRate = 15f; // 쉴 때 1초당 차오르는 양
 
+        [Header("탈진 설정")]
+        public float exhaustionDuration = 2.0f; // 스태미나가 0이 되었을 때 달리지 못하는 시간 (초)
+        public float exhaustedSpeedMultiplier = 0.5f; // 탈진 상태일 때 걸음 속도 배율 (0.5 = 절반 속도)
+        private bool _isExhausted = false;
+        private float _exhaustionTimer = 0f;
+
         [Header("공격 설정")]
         public GameObject bulletPrefab;
         public Transform firePoint;
@@ -43,9 +50,12 @@ namespace ProjectCap.Actors
         
         [Header("카메라 흔들림 (Headbob)")]
         public float bobFrequency = 12f;
-        public float bobAmplitude = 0.15f;
+        public float bobAmplitude = 0.015f; // 카메라가 위아래로 흔들리는 진폭을 기존 대비 10분의 1로 감소
         private float _bobTimer = 0f;
         private Vector3 _originalCameraLocalPos;
+
+        private CharacterController _characterController;
+        private float _verticalVelocity;
 
         private float _nextFireTime = 0f;
 
@@ -57,6 +67,11 @@ namespace ProjectCap.Actors
         public int currentExp = 0;
         public int expToNextLevel = 100;
         public int statPoints = 0; // 사용할 수 있는 스탯 포인트
+
+        [Header("UI 연동")]
+        public Slider hpSlider;
+        public Slider spSlider;
+        public Slider expSlider;
 
         private Animator _animator;
 
@@ -76,6 +91,12 @@ namespace ProjectCap.Actors
             Cursor.visible = false;
 
             _animator = GetComponentInChildren<Animator>();
+            _characterController = GetComponent<CharacterController>();
+        }
+
+        private void Start()
+        {
+            UpdateUI();
         }
 
         private void Update()
@@ -87,6 +108,7 @@ namespace ProjectCap.Actors
             HandleMovement(h, v);
             HandleStamina(h, v);
             HandleMouseInput();
+            UpdateUI(); // 매 프레임마다 UI 갱신
         }
 
         private void HandleLook()
@@ -102,7 +124,7 @@ namespace ProjectCap.Actors
             {
                 _cameraPitch -= mouseY;
                 _cameraPitch = Mathf.Clamp(_cameraPitch, -70f, 70f); // X축 회전을 최대 70도, 최소 -70도로 엄격하게 제한합니다.
-                playerCamera.localEulerAngles = Vector3.right * _cameraPitch;
+                playerCamera.localRotation = Quaternion.Euler(_cameraPitch, 0f, 0f); // 좀 더 안정적인 쿼터니언 회전 방식으로 변경
             }
         }
 
@@ -113,10 +135,39 @@ namespace ProjectCap.Actors
             bool isMoving = moveDirection.sqrMagnitude > 0;
             if (isMoving) moveDirection.Normalize(); // 대각선 이동이 더 빨라지지 않도록 정규화
 
-            bool isSprinting = Input.GetKey(KeyCode.LeftShift) && currentStamina > 0 && isMoving;
-            float currentSpeed = isSprinting ? moveSpeed * sprintSpeedMultiplier : moveSpeed;
+            // 탈진 상태이거나 스태미나가 바닥나면 달리기 판정을 엄격하게 차단합니다.
+            bool isSprinting = Input.GetKey(KeyCode.LeftShift) && currentStamina > 0f && isMoving && !_isExhausted;
+            
+            float currentSpeed = moveSpeed;
+            if (_isExhausted)
+            {
+                currentSpeed = moveSpeed * exhaustedSpeedMultiplier; // 탈진 시 기본 속도보다 더 느려짐
+            }
+            else if (isSprinting)
+            {
+                currentSpeed = moveSpeed * sprintSpeedMultiplier; // 정상 달리기
+            }
 
-            transform.Translate(moveDirection * currentSpeed * Time.deltaTime, Space.World);
+            if (_characterController != null)
+            {
+                // CharacterController를 사용할 경우 중력과 지면 충돌을 계산합니다.
+                if (_characterController.isGrounded)
+                {
+                    _verticalVelocity = -2f; // 땅에 안정적으로 붙어있도록 약간의 아래 방향 힘 유지
+                }
+                else
+                {
+                    _verticalVelocity += Physics.gravity.y * Time.deltaTime; // 중력 적용
+                }
+
+                Vector3 velocity = moveDirection * currentSpeed + Vector3.up * _verticalVelocity;
+                _characterController.Move(velocity * Time.deltaTime);
+            }
+            else
+            {
+                // 만약 CharacterController가 없다면 기존 방식 사용
+                transform.Translate(moveDirection * currentSpeed * Time.deltaTime, Space.World);
+            }
 
             // 카메라 흔들림 (Headbob) 처리 - 걷거나 뛸 때 카메라가 들썩거림
             if (playerCamera != null)
@@ -152,15 +203,40 @@ namespace ProjectCap.Actors
 
         private void HandleStamina(float h, float v)
         {
-            bool isMoving = new Vector3(h, 0, v).sqrMagnitude > 0;
-            bool isTryingToSprint = Input.GetKey(KeyCode.LeftShift);
+            // 1. 탈진 상태 처리 (최우선 순위)
+            if (_isExhausted)
+            {
+                _exhaustionTimer -= Time.deltaTime;
+                if (_exhaustionTimer <= 0)
+                {
+                    _isExhausted = false;
+                    Debug.Log("[Player] 탈진 회복! 다시 스태미나가 차오릅니다.");
+                }
+                
+                // 핵심: 탈진 상태(페널티) 동안에는 스태미나가 절대로 회복되지 않도록 여기서 함수를 완전히 끝냅니다!
+                return;
+            }
 
-            if (isTryingToSprint && isMoving && currentStamina > 0)
+            // 2. 정상 상태일 때 스태미나 소모 및 회복
+            bool isMoving = new Vector3(h, 0, v).sqrMagnitude > 0;
+            bool isTryingToSprint = Input.GetKey(KeyCode.LeftShift) && isMoving;
+
+            if (isTryingToSprint && currentStamina > 0)
             {
                 currentStamina -= staminaDrainRate * Time.deltaTime;
+                
+                // 스태미나가 완전히 바닥났을 때 즉시 탈진 상태 돌입
+                if (currentStamina <= 0)
+                {
+                    currentStamina = 0;
+                    _isExhausted = true;
+                    _exhaustionTimer = exhaustionDuration;
+                    Debug.Log($"[Player] 스태미나 고갈! {exhaustionDuration}초 동안 탈진 상태가 됩니다.");
+                }
             }
-            else if (currentStamina < maxStamina)
+            else if (!isTryingToSprint && currentStamina < maxStamina)
             {
+                // 달리지 않고 쉴 때만 스태미나 회복
                 currentStamina += staminaRegenRate * Time.deltaTime;
             }
 
@@ -308,6 +384,26 @@ namespace ProjectCap.Actors
             moveSpeed += 0.5f; // 기본 이동 속도 증가
             statPoints--;
             Debug.Log($"[Player] 이동 속도 강화 완료! 현재 속도: {moveSpeed}");
+        }
+
+        // UI 슬라이더 값 동기화 함수
+        private void UpdateUI()
+        {
+            if (hpSlider != null)
+            {
+                hpSlider.maxValue = maxHealth;
+                hpSlider.value = _currentHealth;
+            }
+            if (spSlider != null)
+            {
+                spSlider.maxValue = maxStamina;
+                spSlider.value = currentStamina;
+            }
+            if (expSlider != null)
+            {
+                expSlider.maxValue = expToNextLevel;
+                expSlider.value = currentExp;
+            }
         }
 
         private void OnGUI()

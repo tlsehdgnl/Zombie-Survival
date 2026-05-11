@@ -1154,6 +1154,7 @@ GameObject:
   - component: {fileID: 1406881697}
   - component: {fileID: 1406881698}
   - component: {fileID: 1406881699}
+  - component: {fileID: 1406881700}
   m_Layer: 0
   m_Name: player
   m_TagString: Player
@@ -1265,7 +1266,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1406881691}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 327da8a1ad32458458a6d86c0cfe3165, type: 3}
   m_Name: 
@@ -1331,6 +1332,45 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 112
   m_CollisionDetection: 0
+--- !u!114 &1406881700
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1406881691}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eee0bf490df0b4989a0aad8b34de8ca1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.PlayerController
+  moveSpeed: 5
+  sprintSpeedMultiplier: 1.5
+  maxHealth: 100
+  maxStamina: 100
+  currentStamina: 0
+  staminaDrainRate: 30
+  staminaRegenRate: 15
+  exhaustionDuration: 2
+  exhaustedSpeedMultiplier: 0.5
+  bulletPrefab: {fileID: 0}
+  firePoint: {fileID: 0}
+  fireRate: 1
+  aimLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  playerCamera: {fileID: 25639180}
+  mouseSensitivity: 2
+  bobFrequency: 12
+  bobAmplitude: 0.015
+  playerDamage: 30
+  level: 1
+  currentExp: 0
+  expToNextLevel: 100
+  statPoints: 0
+  hpSlider: {fileID: 377177691}
+  spSlider: {fileID: 699529557}
+  expSlider: {fileID: 1953345598}
 --- !u!1 &1492734890
 GameObject:
   m_ObjectHideFlags: 0
