@@ -34,6 +34,7 @@ namespace ProjectCap.Actors
         public GameObject bulletPrefab;
         public Transform firePoint;
         public float fireRate = 1f; // 초당 1발
+        public LayerMask aimLayerMask = ~0; // 에임 레이캐스트 충돌 마스크 (Player 레이어 제외 권장)
 
         [Header("1인칭 시점 설정")]
         public Transform playerCamera; // 메인 카메라 할당
@@ -190,8 +191,31 @@ namespace ProjectCap.Actors
                 return;
             }
 
-            // 생성 위치는 무기의 총구, 날아가는 방향은 메인 카메라 정면(화면 중앙)으로 설정
-            Quaternion fireRotation = playerCamera != null ? playerCamera.rotation : firePoint.rotation;
+            Vector3 targetPoint;
+            if (playerCamera != null)
+            {
+                // 화면 중앙(에임 위치)으로 레이캐스트를 쏴서 목표 지점을 찾습니다.
+                Ray ray = new Ray(playerCamera.position, playerCamera.forward);
+                // aimLayerMask를 사용하여 플레이어 자신(콜라이더)은 무시하고 에임을 잡습니다.
+                if (Physics.Raycast(ray, out RaycastHit hit, 1000f, aimLayerMask))
+                {
+                    targetPoint = hit.point;
+                }
+                else
+                {
+                    // 부딪힌 곳이 없다면 카메라 정면의 아주 먼 곳을 목표로 잡습니다.
+                    targetPoint = playerCamera.position + playerCamera.forward * 1000f;
+                }
+            }
+            else
+            {
+                targetPoint = firePoint.position + firePoint.forward * 1000f;
+            }
+
+            // 총구에서 화면 중앙 목표 지점을 향하는 방향을 계산합니다.
+            Vector3 fireDirection = (targetPoint - firePoint.position).normalized;
+            Quaternion fireRotation = Quaternion.LookRotation(fireDirection);
+
             GameObject bulletObj = Instantiate(bulletPrefab, firePoint.position, fireRotation);
             
             // 생성된 총알 컴포넌트를 가져와서 현재 플레이어의 공격력을 덮어씌워줍니다.
@@ -284,6 +308,20 @@ namespace ProjectCap.Actors
             moveSpeed += 0.5f; // 기본 이동 속도 증가
             statPoints--;
             Debug.Log($"[Player] 이동 속도 강화 완료! 현재 속도: {moveSpeed}");
+        }
+
+        private void OnGUI()
+        {
+            // 별도의 UI Canvas 설정 없이 화면 정중앙에 즉시 십자선(에임)을 그립니다.
+            float size = 16f;
+            float thickness = 2f;
+
+            Rect horizontalRect = new Rect((Screen.width - size) / 2f, (Screen.height - thickness) / 2f, size, thickness);
+            Rect verticalRect = new Rect((Screen.width - thickness) / 2f, (Screen.height - size) / 2f, thickness, size);
+
+            GUI.color = new Color(0f, 1f, 0f, 0.8f); // 반투명 초록색
+            GUI.DrawTexture(horizontalRect, Texture2D.whiteTexture);
+            GUI.DrawTexture(verticalRect, Texture2D.whiteTexture);
         }
     }
 }
