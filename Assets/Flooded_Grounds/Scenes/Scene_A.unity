@@ -17069,9 +17069,9 @@ MonoBehaviour:
   m_OverrideTileSize: 0
   m_TileSize: 256
   m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.16666667
+  m_VoxelSize: 0.033333335
   m_MinRegionArea: 2
-  m_NavMeshData: {fileID: 23800000, guid: 5496755b6b57e4243be2bcde19153e28, type: 2}
+  m_NavMeshData: {fileID: 23800000, guid: 1bd4fdf009e2a3a49a642a5d38bf2596, type: 2}
   m_BuildHeightMesh: 0
 --- !u!4 &145395321
 Transform:
@@ -26174,7 +26174,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 100000, guid: c292a97ca5b44af428ac393c78fd8b14, type: 3}
       propertyPath: m_Layer
-      value: 4
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 100000, guid: c292a97ca5b44af428ac393c78fd8b14, type: 3}
       propertyPath: m_IsActive
@@ -46947,9 +46947,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5ed77e4ea65ef6045bca4a55e8655bcd, type: 2}
   - {fileID: 11400000, guid: a37f8496a19f34043abe46dcd66ce235, type: 2}
   - {fileID: 11400000, guid: fc65098dbe3552945a2841e46f266807, type: 2}
-  spawnRadius: 25
-  spawnHeight: 1.26
-  triggerDistance: 20
+  spawnRadius: 15
+  spawnHeight: 27
+  triggerDistance: 100
   showGizmos: 1
 --- !u!4 &405582590
 Transform:
@@ -46960,7 +46960,7 @@ Transform:
   m_GameObject: {fileID: 405582588}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 89, y: 30, z: 410}
+  m_LocalPosition: {x: 106.28, y: 31.86, z: 396.94}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -67965,12 +67965,12 @@ GameObject:
   - component: {fileID: 594515552}
   - component: {fileID: 594515551}
   - component: {fileID: 594515550}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Terrain
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
+  m_StaticEditorFlags: 2147483647
   m_IsActive: 1
 --- !u!154 &594515550
 TerrainCollider:
@@ -141587,15 +141587,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 621610696356874084, guid: d22b156a4be30b0488fb43744d65f3a7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 461.47
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 621610696356874084, guid: d22b156a4be30b0488fb43744d65f3a7, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 28.36
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 621610696356874084, guid: d22b156a4be30b0488fb43744d65f3a7, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 153.98712
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 621610696356874084, guid: d22b156a4be30b0488fb43744d65f3a7, type: 3}
       propertyPath: m_LocalRotation.w
@@ -141625,11 +141625,24 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2255259545474034362, guid: d22b156a4be30b0488fb43744d65f3a7, type: 3}
+      propertyPath: _yOffset
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2255259545474034362, guid: d22b156a4be30b0488fb43744d65f3a7, type: 3}
+      propertyPath: _groundLayer.m_Bits
+      value: 128
+      objectReference: {fileID: 0}
     - target: {fileID: 3667828682763429969, guid: d22b156a4be30b0488fb43744d65f3a7, type: 3}
       propertyPath: m_Name
       value: Nomal
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    - target: {fileID: 6832569735437956796, guid: d22b156a4be30b0488fb43744d65f3a7, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 584971977382197994, guid: d22b156a4be30b0488fb43744d65f3a7, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
@@ -178247,9 +178260,9 @@ MonoBehaviour:
   m_IgnoreNavMeshObstacle: 1
   m_OverrideTileSize: 0
   m_TileSize: 256
-  m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.16666667
-  m_MinRegionArea: 2
+  m_OverrideVoxelSize: 1
+  m_VoxelSize: 0.1
+  m_MinRegionArea: 0.1
   m_NavMeshData: {fileID: 23800000, guid: e948c310c1490ea4f9bc24a97adad502, type: 2}
   m_BuildHeightMesh: 0
 --- !u!4 &1526674232

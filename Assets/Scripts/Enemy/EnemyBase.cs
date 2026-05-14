@@ -336,11 +336,9 @@ namespace ProjectCap.Actors
 
             if (expGemPrefab != null && enemyData != null)
             {
+                Vector3 spawnPos = transform.position + expGemOffset;
                 GameObject gemGo =
-                    PoolManager.Instance.Get(expGemPrefab);
-
-                gemGo.transform.position =
-                    transform.position + expGemOffset;
+                    PoolManager.Instance.Get(expGemPrefab, spawnPos, Quaternion.identity);
 
                 ExpGem gem =
                     gemGo.GetComponent<ExpGem>();
