@@ -206,7 +206,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.RangedEnemy
   enemyData: {fileID: 11400000, guid: 7a52761a82dc29746b0f5a01314d4b01, type: 2}
   currentState: 0
-  expGemPrefab: {fileID: 0}
+  expGemPrefab: {fileID: 2751123977717108225, guid: 478d5fb6c6a85794baeb12a80ad19bea, type: 3}
+  dissolvePropertyName: _Dissolve
+  dissolveDuration: 1
   projectileFirePoint: {fileID: 8863710097122542073}
 --- !u!1 &8379004498297626605
 GameObject:

@@ -1,9 +1,6 @@
 /**
  * @file ExpGem.cs
- * @purpose 플레이어가 먹으면 경험치를 올려주는 아이템입니다.
- * @responsibility
- * - 충돌 시 플레이어에게 경험치 전달 및 PoolManager로 반환 (O(1) 최적화)
- * - 자기 자신을 생성한 프리팹 정보를 기억하여 올바른 풀에 반납
+ * @purpose 플레이어가 가까이 오면 자석처럼 끌려가 경험치를 전달하는 아이템입니다.
  */
 
 using UnityEngine;
@@ -14,34 +11,99 @@ namespace ProjectCap.Utils
 {
     public class ExpGem : MonoBehaviour
     {
+        [Header("Experience Settings")]
         [SerializeField] private int expAmount = 10;
+        
+        [Header("Magnet Settings")]
+        [SerializeField] private float magnetDistance = 5.0f; // 이 거리 안에 들어오면 빨려 들어감
+        [SerializeField] private float moveSpeed = 10.0f;     // 빨려 들어가는 속도
+        
+        [Header("Visual Settings")]
+        [SerializeField] private float gemScale = 3.0f;
+        [SerializeField] private float rotationSpeed = 100f;
+        
+        [Header("Rotation Root")]
+        [SerializeField] private Transform visualRoot;
+
+        [Header("Gem Objects")]
+        [SerializeField] private GameObject blueGem;
+        [SerializeField] private GameObject greenGem;
+        [SerializeField] private GameObject yellowGem;
+        [SerializeField] private GameObject redGem;
+
         private GameObject _originPrefab;
+        private bool _isFollowing = false; // 플레이어를 추적 중인지 여부
 
         public void Initialize(int amount, GameObject originPrefab = null)
         {
             expAmount = amount;
-            _originPrefab = originPrefab;   
+            _originPrefab = originPrefab;
+            _isFollowing = false; // 초기화 시 추적 중단
+            UpdateVisual(amount);
+        }
+
+        private void UpdateVisual(int amount)
+        {
+            if (blueGem) blueGem.SetActive(false);
+            if (greenGem) greenGem.SetActive(false);
+            if (yellowGem) yellowGem.SetActive(false);
+            if (redGem) redGem.SetActive(false);
+
+            GameObject target = null;
+            if (amount < 20) target = blueGem;
+            else if (amount < 50) target = greenGem;
+            else if (amount < 100) target = yellowGem;
+            else target = redGem;
+
+            if (target != null)
+            {
+                target.SetActive(true);
+                target.transform.localScale = Vector3.one * gemScale;
+            }
+        }
+
+        private void Update()
+        {
+            // 1. 회전 로직
+            if (visualRoot != null)
+            {
+                visualRoot.Rotate(Vector3.up * (rotationSpeed * Time.deltaTime), Space.World);
+            }
+
+            // 2. 자석 로직
+            if (TestPlayerMovement.Instance == null) return;
+
+            float distanceToPlayer = Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position);
+
+            // 한 번 범위 안에 들어오거나, 이미 추적 중이라면 플레이어에게 이동
+            if (distanceToPlayer <= magnetDistance)
+            {
+                _isFollowing = true;
+            }
+
+            if (_isFollowing)
+            {
+                // 플레이어의 위치(가슴 높이쯤)로 이동
+                Vector3 targetPos = TestPlayerMovement.Instance.transform.position + Vector3.up * 1.0f;
+                transform.position = Vector3.MoveTowards(transform.position, targetPos, moveSpeed * Time.deltaTime);
+                
+                // 추적 중에는 속도가 점점 빨라지게 함 (가속도 효과)
+                moveSpeed += Time.deltaTime * 10f;
+            }
         }
 
         private void OnTriggerEnter(Collider other)
         {
             if (other.CompareTag("Player"))
             {
-                // TODO: 플레이어의 경험치 매니저에게 expAmount 전달 예정 (김종헌 님 파트 연동 필요)
-                // if (TestPlayerMovement.Instance != null) TestPlayerMovement.Instance.AddExp(expAmount);
-                
-                // Debug.Log($"[Gem] 경험치 {expAmount} 획득!");
-                
-                // 최적화된 풀 반납
+                // 풀로 반납
                 if (_originPrefab != null)
-                {
                     PoolManager.Instance.Release(_originPrefab, gameObject);
-                }
                 else
-                {
-                    // 예외 처리: 프리팹 정보가 없으면 그냥 비활성화
                     gameObject.SetActive(false);
-                }
+                
+                // 나중에 여기서 플레이어의 경험치를 실제로 올려주는 김종헌 님 파트 연동
+                // (예: player.AddExp(expAmount))
             }
         }
     }

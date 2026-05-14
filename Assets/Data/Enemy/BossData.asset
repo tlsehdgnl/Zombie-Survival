@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86e0d4743e988954aacb8ced021bb6b7, type: 3}
+  m_Name: BossData
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyData
+  enemyName: Boss
+  maxHealth: 1000
+  moveSpeed: 4
+  attackDamage: 70
+  attackRange: 4.5
+  attackCooldown: 4
+  expReward: 5000
+  prefab: {fileID: 8792315343081172645, guid: ef2e3199c373d774dbee1eea03b6b174, type: 3}

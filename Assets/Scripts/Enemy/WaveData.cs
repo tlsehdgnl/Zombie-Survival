@@ -36,5 +36,7 @@ namespace ProjectCap.Actors.Enemy
         public float damageMultiplier = 1.0f;
         public float expMultiplier = 1.0f;
         public float speedMultiplier = 1.0f;
+        public float expMultiplier = 1.0f; 
+        public float damageMultiplier = 1.0f; // 공격력 배율 추가
     }
 }

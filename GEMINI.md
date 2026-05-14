@@ -20,9 +20,9 @@
   - Private Variable: _camelCase (with underscore)
   - Public/Serialized Variable: camelCase
 - **Structure**: 
-  - `Assets/Scripts/Enemy`: 적 로직 및 스패너 (조형민 담당)
-  - `Assets/Scripts/Player`: 플레이어 및 무기 시스템 (팀원 김종헌 담당)
-  - `Assets/Scripts/Managers`: 게임/오디오/풀링/UI 매니저 (팀원 신동휘 담당)
+  - `Assets/Scripts/Enemy`: 적 로직 및 스패너 (조 담당)
+  - `Assets/Scripts/Player`: 플레이어 및 무기 시스템 (김 담당)
+  - `Assets/Scripts/Managers`: 게임/오디오/풀링/UI 매니저 (신 담당)
   - `Assets/Scripts/UI`: UI 화면별 컨트롤러
   - `Assets/Scripts/Shared`: 공용 인터페이스 및 유틸리티
   - `Assets/Prefabs`: 프리팹 (Enemy, Common)
