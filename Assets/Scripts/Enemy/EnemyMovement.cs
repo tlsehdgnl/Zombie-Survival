@@ -120,7 +120,10 @@ namespace ProjectCap.Actors.Enemy
                 }
 
                 Vector3 targetPos = playerPos + (directionToEnemy * stopDist);
-                _agent.SetDestination(targetPos);
+                if (_agent.isActiveAndEnabled && _agent.isOnNavMesh)
+                {
+                    _agent.SetDestination(targetPos);
+                }
                 
                 Vector3 moveDirection = _agent.desiredVelocity.normalized;
                 targetVelocity = moveDirection * _moveSpeed;
