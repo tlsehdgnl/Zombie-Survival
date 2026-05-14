@@ -23,6 +23,9 @@ namespace ProjectCap.Actors
     {
         [Header("데이터 설정")]
         [SerializeField] protected EnemyData enemyData;
+
+        // 외부에서 읽기 가능하도록 추가
+        public EnemyData EnemyData => enemyData;
         
         [Header("현재 상태")]
         [SerializeField] private EnemyState currentState = EnemyState.None;
@@ -30,6 +33,7 @@ namespace ProjectCap.Actors
         protected EnemyMovement movement;
         protected EnemyHealth health;
         [SerializeField] protected Animator animator;
+
         private float _lastAttackTime;
         private float _currentExpMultiplier = 1.0f; 
         protected float currentDamageMultiplier = 1.0f; 
@@ -56,24 +60,38 @@ namespace ProjectCap.Actors
         protected virtual void OnEnable()
         {
             Initialize();
-            if (UpdateManager.Instance != null) UpdateManager.Instance.Register(this);
+
+            if (UpdateManager.Instance != null)
+                UpdateManager.Instance.Register(this);
         }
 
         protected virtual void OnDisable()
         {
-            if (UpdateManager.Instance != null) UpdateManager.Instance.Unregister(this);
+            if (UpdateManager.Instance != null)
+                UpdateManager.Instance.Unregister(this);
+
             currentState = EnemyState.None;
         }
 
-        public virtual void Initialize(float healthMultiplier = 1.0f, float speedMultiplier = 1.0f, float expMultiplier = 1.0f, float damageMultiplier = 1.0f)
+        public virtual void Initialize(
+            float healthMultiplier = 1.0f,
+            float speedMultiplier = 1.0f,
+            float expMultiplier = 1.0f,
+            float damageMultiplier = 1.0f)
         {
             if (enemyData == null) return;
             
             _currentExpMultiplier = expMultiplier;
             currentDamageMultiplier = damageMultiplier;
 
-            if (health != null) health.Initialize(enemyData.maxHealth * healthMultiplier);
-            if (movement != null) movement.Initialize(enemyData.moveSpeed * speedMultiplier, enemyData.attackRange);
+            if (health != null)
+                health.Initialize(enemyData.maxHealth * healthMultiplier);
+
+            if (movement != null)
+                movement.Initialize(
+                    enemyData.moveSpeed * speedMultiplier,
+                    enemyData.attackRange);
+
             _lastAttackTime = 0f;
 
             ChangeState(EnemyState.Chasing);
@@ -87,6 +105,7 @@ namespace ProjectCap.Actors
         public void ChangeState(EnemyState newState)
         {
             if (currentState == newState) return;
+
             currentState = newState;
 
             if (animator != null)
@@ -96,18 +115,21 @@ namespace ProjectCap.Actors
                     case EnemyState.Chasing:
                         animator.SetBool("IsInAttackRange", false);
                         break;
+
                     case EnemyState.Attacking:
                         animator.SetBool("IsInAttackRange", true);
                         _lastAttackTime = Time.time;
                         Attack();
                         break;
+
                     case EnemyState.Dead:
                         animator.SetTrigger("Die");
                         break;
                 }
             }
 
-            if (currentState == EnemyState.Dead) OnDeath();
+            if (currentState == EnemyState.Dead)
+                OnDeath();
         }
 
         public virtual void OnUpdate(float deltaTime)
@@ -119,18 +141,32 @@ namespace ProjectCap.Actors
                 return;
             }
 #endif
-            if (TestPlayerMovement.Instance == null || enemyData == null || currentState == EnemyState.Dead) return;
+
+            if (TestPlayerMovement.Instance == null ||
+                enemyData == null ||
+                currentState == EnemyState.Dead)
+                return;
 
             switch (currentState)
             {
-                case EnemyState.Chasing: UpdateChasing(deltaTime); break;
-                case EnemyState.Attacking: UpdateAttacking(deltaTime); break;
-                case EnemyState.Knockback: UpdateKnockback(deltaTime); break;
+                case EnemyState.Chasing:
+                    UpdateChasing(deltaTime);
+                    break;
+
+                case EnemyState.Attacking:
+                    UpdateAttacking(deltaTime);
+                    break;
+
+                case EnemyState.Knockback:
+                    UpdateKnockback(deltaTime);
+                    break;
             }
 
             if (animator != null)
             {
-                float physicalSpeed = (movement != null) ? movement.CurrentSpeed : 0f;
+                float physicalSpeed =
+                    (movement != null) ? movement.CurrentSpeed : 0f;
+
                 animator.SetFloat("Speed", physicalSpeed);
             }
         }
@@ -138,37 +174,62 @@ namespace ProjectCap.Actors
         protected virtual void UpdateChasing(float deltaTime)
         {
             if (movement == null) return;
+
             if (animator != null)
             {
                 var stateInfo = animator.GetCurrentAnimatorStateInfo(0);
-                if (stateInfo.IsTag("Attack") || stateInfo.IsName("Attack") || stateInfo.IsName("AttackState"))
+
+                if (stateInfo.IsTag("Attack") ||
+                    stateInfo.IsName("Attack") ||
+                    stateInfo.IsName("AttackState"))
                 {
                     movement.ApplyGravityOnly(deltaTime);
                     return;
                 }
             }
+
             movement.OnUpdate(deltaTime);
-            float distanceToPlayer = Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position);
-            if (distanceToPlayer <= enemyData.attackRange) ChangeState(EnemyState.Attacking);
+
+            float distanceToPlayer =
+                Vector3.Distance(
+                    transform.position,
+                    TestPlayerMovement.Instance.transform.position);
+
+            if (distanceToPlayer <= enemyData.attackRange)
+            {
+                ChangeState(EnemyState.Attacking);
+            }
         }
 
         protected virtual void UpdateAttacking(float deltaTime)
         {
-            if (movement != null) movement.ApplyGravityOnly(deltaTime);
+            if (movement != null)
+                movement.ApplyGravityOnly(deltaTime);
+
             if (animator != null)
             {
                 var stateInfo = animator.GetCurrentAnimatorStateInfo(0);
-                if (stateInfo.IsTag("Attack") || stateInfo.IsName("Attack") || stateInfo.IsName("AttackState"))
+
+                if (stateInfo.IsTag("Attack") ||
+                    stateInfo.IsName("Attack") ||
+                    stateInfo.IsName("AttackState"))
                 {
-                    if (stateInfo.normalizedTime < 0.8f) return;
+                    if (stateInfo.normalizedTime < 0.8f)
+                        return;
                 }
             }
-            float distanceToPlayer = Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position);
+
+            float distanceToPlayer =
+                Vector3.Distance(
+                    transform.position,
+                    TestPlayerMovement.Instance.transform.position);
+
             if (distanceToPlayer > enemyData.attackRange)
             {
                 ChangeState(EnemyState.Chasing);
                 return;
             }
+
             if (Time.time >= _lastAttackTime + enemyData.attackCooldown)
             {
                 Attack();
@@ -179,22 +240,31 @@ namespace ProjectCap.Actors
         protected virtual void UpdateKnockback(float deltaTime)
         {
             if (movement == null) return;
+
             movement.OnUpdate(deltaTime);
-            if (!movement.IsKnockbackActive()) ChangeState(EnemyState.Chasing);
+
+            if (!movement.IsKnockbackActive())
+            {
+                ChangeState(EnemyState.Chasing);
+            }
         }
 
         protected virtual void Attack()
         {
             if (TestPlayerMovement.Instance != null)
             {
-                TestPlayerMovement.Instance.TakeDamage(enemyData.attackDamage * currentDamageMultiplier);
-                if (animator != null) animator.SetTrigger("Attack");
+                TestPlayerMovement.Instance.TakeDamage(
+                    enemyData.attackDamage * currentDamageMultiplier);
+
+                if (animator != null)
+                    animator.SetTrigger("Attack");
             }
         }
 
         public void ApplyKnockback(Vector3 direction, float force)
         {
             if (currentState == EnemyState.Dead) return;
+
             if (movement != null)
             {
                 movement.ApplyKnockback(direction, force);
@@ -204,57 +274,101 @@ namespace ProjectCap.Actors
         
         [Header("전리품 설정")]
         [SerializeField] protected GameObject expGemPrefab;
-        [SerializeField] protected Vector3 expGemOffset = new Vector3(0, 1.0f, 0); // 보석 생성 위치 조절용
+
+        [SerializeField]
+        protected Vector3 expGemOffset =
+            new Vector3(0, 1.0f, 0);
 
         [Header("사망 연출 설정")]
         [SerializeField] private string dissolvePropertyName = "_DissolveAmount";
+
         [SerializeField] private float dissolveDuration = 1.0f;
 
         public virtual void OnDeath()
         {
             var colliders = GetComponentsInChildren<Collider>();
-            foreach (var col in colliders) col.enabled = false;
-            if (movement != null) movement.ApplyGravityOnly(0f);
+
+            foreach (var col in colliders)
+                col.enabled = false;
+
+            if (movement != null)
+                movement.ApplyGravityOnly(0f);
+
             StartCoroutine(StartDissolve());
         }
 
         private System.Collections.IEnumerator StartDissolve()
         {
-            Renderer[] renderers = GetComponentsInChildren<Renderer>();
-            System.Collections.Generic.List<Material> targetMaterials = new System.Collections.Generic.List<Material>();
-            foreach (var renderer in renderers) if (renderer != null) targetMaterials.AddRange(renderer.materials);
+            Renderer[] renderers =
+                GetComponentsInChildren<Renderer>();
+
+            System.Collections.Generic.List<Material> targetMaterials =
+                new System.Collections.Generic.List<Material>();
+
+            foreach (var renderer in renderers)
+            {
+                if (renderer != null)
+                    targetMaterials.AddRange(renderer.materials);
+            }
 
             float elapsed = 0f;
+
             while (elapsed < dissolveDuration)
             {
                 elapsed += Time.deltaTime;
-                float progress = Mathf.Clamp01(elapsed / dissolveDuration);
+
+                float progress =
+                    Mathf.Clamp01(elapsed / dissolveDuration);
+
                 foreach (var mat in targetMaterials)
                 {
-                    if (mat != null && mat.HasProperty(dissolvePropertyName)) mat.SetFloat(dissolvePropertyName, progress);
+                    if (mat != null &&
+                        mat.HasProperty(dissolvePropertyName))
+                    {
+                        mat.SetFloat(
+                            dissolvePropertyName,
+                            progress);
+                    }
                 }
+
                 yield return null;
             }
 
             if (expGemPrefab != null)
             {
-                GameObject gemGo = PoolManager.Instance.Get(expGemPrefab);
-                // 중요: 오프셋 적용
-                gemGo.transform.position = transform.position + expGemOffset;
-                ExpGem gem = gemGo.GetComponent<ExpGem>();
+                GameObject gemGo =
+                    PoolManager.Instance.Get(expGemPrefab);
+
+                gemGo.transform.position =
+                    transform.position + expGemOffset;
+
+                ExpGem gem =
+                    gemGo.GetComponent<ExpGem>();
+
                 if (gem != null)
                 {
-                    int finalExp = Mathf.RoundToInt(enemyData.expReward * _currentExpMultiplier);
+                    int finalExp =
+                        Mathf.RoundToInt(
+                            enemyData.expReward *
+                            _currentExpMultiplier);
+
                     gem.Initialize(finalExp, expGemPrefab);
                 }
             }
-            PoolManager.Instance.Release(enemyData.prefab, gameObject);
+
+            PoolManager.Instance.Release(
+                enemyData.prefab,
+                gameObject);
         }
 
         public void Clear()
         {
-            if (UpdateManager.Instance != null) UpdateManager.Instance.Unregister(this);
-            PoolManager.Instance.Release(enemyData.prefab, gameObject);
+            if (UpdateManager.Instance != null)
+                UpdateManager.Instance.Unregister(this);
+
+            PoolManager.Instance.Release(
+                enemyData.prefab,
+                gameObject);
         }
     }
 }

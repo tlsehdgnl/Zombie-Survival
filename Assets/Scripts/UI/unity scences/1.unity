@@ -1064,6 +1064,54 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1394821111
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1394821113}
+  - component: {fileID: 1394821112}
+  m_Layer: 0
+  m_Name: TargetingSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1394821112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1394821111}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de75ac6bd9af4420bb53d25a5c4b030b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Weapons.TargetingSystem
+  enemyLayer:
+    serializedVersion: 2
+    m_Bits: 0
+  maxDetectionCount: 20
+--- !u!4 &1394821113
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1394821111}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 18.74403, y: -0, z: 106.54165}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1402701845
 GameObject:
   m_ObjectHideFlags: 0
@@ -1353,13 +1401,13 @@ MonoBehaviour:
   staminaRegenRate: 15
   exhaustionDuration: 2
   exhaustedSpeedMultiplier: 0.5
-  bulletPrefab: {fileID: 0}
+  bulletPrefab: {fileID: 1817491795729337556, guid: cc7908406f2184de49bd03973a8d9182, type: 3}
   firePoint: {fileID: 0}
   fireRate: 1
   aimLayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
-  playerCamera: {fileID: 25639180}
+  playerCamera: {fileID: 0}
   mouseSensitivity: 2
   bobFrequency: 12
   bobAmplitude: 0.015
@@ -1368,9 +1416,9 @@ MonoBehaviour:
   currentExp: 0
   expToNextLevel: 100
   statPoints: 0
-  hpSlider: {fileID: 377177691}
-  spSlider: {fileID: 699529557}
-  expSlider: {fileID: 1953345598}
+  hpSlider: {fileID: 0}
+  spSlider: {fileID: 0}
+  expSlider: {fileID: 0}
 --- !u!1 &1492734890
 GameObject:
   m_ObjectHideFlags: 0
@@ -1643,11 +1691,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 65d7203c5f1a048c68d3239d42aeb378, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.UI.HUDController
-  hpSlider: {fileID: 377177691}
+  hpSlider: {fileID: 0}
   hpText: {fileID: 0}
-  staminaSlider: {fileID: 699529557}
+  staminaSlider: {fileID: 0}
   staminaText: {fileID: 0}
-  expSlider: {fileID: 1953345598}
+  expSlider: {fileID: 0}
   levelText: {fileID: 0}
   expText: {fileID: 0}
 --- !u!114 &1704876861
@@ -8944,3 +8992,4 @@ SceneRoots:
   - {fileID: 1976385748}
   - {fileID: 1704876864}
   - {fileID: 1342913302}
+  - {fileID: 1394821113}
