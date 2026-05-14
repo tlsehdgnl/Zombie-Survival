@@ -9,6 +9,7 @@
 
 using UnityEngine;
 using System.Collections.Generic;
+using ProjectCap.Actors;
 using ProjectCap.Core;
 
 namespace ProjectCap.Weapons
@@ -95,7 +96,7 @@ namespace ProjectCap.Weapons
             else if (Input.GetKeyDown(KeyCode.Alpha3)) SwitchWeapon(2);
             else if (Input.GetKeyDown(KeyCode.Alpha4)) SwitchWeapon(3);
 
-            if (Input.GetKeyDown(KeyCode.X)) ToggleHolster();
+            if (Input.GetKeyDown(KeyCode.F)) ToggleHolster();
         }
 
         private void SwitchWeapon(int index)
@@ -135,10 +136,30 @@ namespace ProjectCap.Weapons
             {
                 _currentWeaponModel = Instantiate(data.weaponModelPrefab, weaponHolder);
                 
+                // 무기 모델 안에서 "FirePoint"라는 이름의 빈 오브젝트를 찾아 플레이어의 발사 위치로 자동 지정합니다.
+                Transform fp = FindChildRecursive(_currentWeaponModel.transform, "FirePoint");
+                
+                if (PlayerController.Instance != null)
+                {
+                    PlayerController.Instance.firePoint = fp != null ? fp : _currentWeaponModel.transform;
+                }
+
                 // 무기 장착 시 무기 종류(권총/소총)를 애니메이터에 전달
                 SetAnimatorInt("WeaponType", (int)data.weaponAnimType);
                 SetAnimatorBool("IsHolstered", false);
             }
+        }
+
+        // 자식 오브젝트들을 모두 뒤져서 특정 이름의 오브젝트를 찾는 유틸리티 함수
+        private Transform FindChildRecursive(Transform parent, string name)
+        {
+            foreach (Transform child in parent)
+            {
+                if (child.name == name) return child;
+                Transform found = FindChildRecursive(child, name);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         private void TryAttack(WeaponInstance weapon)
@@ -162,8 +183,9 @@ namespace ProjectCap.Weapons
         {
             GameObject projGo = PoolManager.Instance.Get(weapon.data.projectilePrefab);
             
-            // 총알 생성 위치를 플레이어 몸통에서 무기가 있는 곳(weaponHolder)으로 변경
-            projGo.transform.position = weaponHolder != null ? weaponHolder.position : transform.position;
+            // 총알 생성 위치를 무기의 총구 위치(firePoint)로 설정합니다.
+            Transform fp = PlayerController.Instance != null ? PlayerController.Instance.firePoint : weaponHolder;
+            projGo.transform.position = fp != null ? fp.position : transform.position;
 
             Projectile projectile = projGo.GetComponent<Projectile>();
             if (projectile != null)

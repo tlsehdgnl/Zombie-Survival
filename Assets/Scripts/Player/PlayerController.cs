@@ -7,6 +7,7 @@
  */
 
 using UnityEngine;
+using UnityEngine.UI;
 using ProjectCap.Utils;
 
 namespace ProjectCap.Actors
@@ -16,38 +17,230 @@ namespace ProjectCap.Actors
         public static PlayerController Instance { get; private set; }
 
         [Header("이동 설정")]
-        public float moveSpeed = 5f;
+        public float moveSpeed = 5f; // 기본 이동 속도
+        public float sprintSpeedMultiplier = 1.5f; // 달리기 속도 배율
 
         [Header("체력 설정")]
         public float maxHealth = 100f;
         private float _currentHealth;
+        public float CurrentHealth => _currentHealth; // UI에서 현재 체력을 읽기 위한 프로퍼티
+
+        [Header("스태미나 설정")]
+        public float maxStamina = 100f;
+        public float currentStamina;
+        public float staminaDrainRate = 30f; // 달릴 때 1초당 닳는 양
+        public float staminaRegenRate = 15f; // 쉴 때 1초당 차오르는 양
+
+        [Header("탈진 설정")]
+        public float exhaustionDuration = 2.0f; // 스태미나가 0이 되었을 때 달리지 못하는 시간 (초)
+        public float exhaustedSpeedMultiplier = 0.5f; // 탈진 상태일 때 걸음 속도 배율 (0.5 = 절반 속도)
+        private bool _isExhausted = false;
+        private float _exhaustionTimer = 0f;
 
         [Header("공격 설정")]
         public GameObject bulletPrefab;
         public Transform firePoint;
-        public float fireRate = 0.2f;
+        public float fireRate = 1f; // 초당 1발
+        public LayerMask aimLayerMask = ~0; // 에임 레이캐스트 충돌 마스크 (Player 레이어 제외 권장)
+
+        [Header("1인칭 시점 설정")]
+        public Transform playerCamera; // 메인 카메라 할당
+        public float mouseSensitivity = 2f;
+        private float _cameraPitch = 0f;
+        
+        [Header("카메라 흔들림 (Headbob)")]
+        public float bobFrequency = 12f;
+        public float bobAmplitude = 0.015f; // 카메라가 위아래로 흔들리는 진폭을 기존 대비 10분의 1로 감소
+        private float _bobTimer = 0f;
+        private Vector3 _originalCameraLocalPos;
+
+        private CharacterController _characterController;
+        private float _verticalVelocity;
 
         private float _nextFireTime = 0f;
+
+        [Header("전투 스탯")]
+        public float playerDamage = 30f; // 기본 데미지
+
+        [Header("레벨 시스템")]
+        public int level = 1;
+        public int currentExp = 0;
+        public int expToNextLevel = 100;
+        public int statPoints = 0; // 사용할 수 있는 스탯 포인트
+
+        [Header("UI 연동")]
+        public Slider hpSlider;
+        public Slider spSlider;
+        public Slider expSlider;
+
+        private Animator _animator;
 
         private void Awake()
         {
             Instance = this;
             _currentHealth = maxHealth;
+            currentStamina = maxStamina;
+
+            if (playerCamera != null)
+            {
+                _originalCameraLocalPos = playerCamera.localPosition;
+            }
+            
+            // 1인칭이므로 마우스 커서를 숨기고 화면 중앙에 고정합니다.
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+
+            _animator = GetComponentInChildren<Animator>();
+            _characterController = GetComponent<CharacterController>();
+        }
+
+        private void Start()
+        {
+            UpdateUI();
         }
 
         private void Update()
         {
-            HandleMovement();
-            HandleMouseInput();
-        }
-
-        private void HandleMovement()
-        {
             float h = Input.GetAxis("Horizontal");
             float v = Input.GetAxis("Vertical");
 
-            Vector3 move = new Vector3(h, 0f, v);
-            transform.Translate(move * moveSpeed * Time.deltaTime, Space.World);
+            HandleLook();
+            HandleMovement(h, v);
+            HandleStamina(h, v);
+            HandleMouseInput();
+            UpdateUI(); // 매 프레임마다 UI 갱신
+        }
+
+        private void HandleLook()
+        {
+            float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
+            float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
+
+            // 좌우 회전 (플레이어 몸체 회전)
+            transform.Rotate(Vector3.up * mouseX);
+
+            // 상하 회전 (카메라 고개 끄덕임) - 70도로 제한
+            if (playerCamera != null)
+            {
+                _cameraPitch -= mouseY;
+                _cameraPitch = Mathf.Clamp(_cameraPitch, -70f, 70f); // X축 회전을 최대 70도, 최소 -70도로 엄격하게 제한합니다.
+                playerCamera.localRotation = Quaternion.Euler(_cameraPitch, 0f, 0f); // 좀 더 안정적인 쿼터니언 회전 방식으로 변경
+            }
+        }
+
+        private void HandleMovement(float h, float v)
+        {
+            // 1인칭이므로 카메라(몸체)가 바라보는 방향을 기준으로 이동합니다.
+            Vector3 moveDirection = transform.right * h + transform.forward * v;
+            bool isMoving = moveDirection.sqrMagnitude > 0;
+            if (isMoving) moveDirection.Normalize(); // 대각선 이동이 더 빨라지지 않도록 정규화
+
+            // 탈진 상태이거나 스태미나가 바닥나면 달리기 판정을 엄격하게 차단합니다.
+            bool isSprinting = Input.GetKey(KeyCode.LeftShift) && currentStamina > 0f && isMoving && !_isExhausted;
+            
+            float currentSpeed = moveSpeed;
+            if (_isExhausted)
+            {
+                currentSpeed = moveSpeed * exhaustedSpeedMultiplier; // 탈진 시 기본 속도보다 더 느려짐
+            }
+            else if (isSprinting)
+            {
+                currentSpeed = moveSpeed * sprintSpeedMultiplier; // 정상 달리기
+            }
+
+            if (_characterController != null)
+            {
+                // CharacterController를 사용할 경우 중력과 지면 충돌을 계산합니다.
+                if (_characterController.isGrounded)
+                {
+                    _verticalVelocity = -2f; // 땅에 안정적으로 붙어있도록 약간의 아래 방향 힘 유지
+                }
+                else
+                {
+                    _verticalVelocity += Physics.gravity.y * Time.deltaTime; // 중력 적용
+                }
+
+                Vector3 velocity = moveDirection * currentSpeed + Vector3.up * _verticalVelocity;
+                _characterController.Move(velocity * Time.deltaTime);
+            }
+            else
+            {
+                // 만약 CharacterController가 없다면 기존 방식 사용
+                transform.Translate(moveDirection * currentSpeed * Time.deltaTime, Space.World);
+            }
+
+            // 카메라 흔들림 (Headbob) 처리 - 걷거나 뛸 때 카메라가 들썩거림
+            if (playerCamera != null)
+            {
+                if (isMoving)
+                {
+                    float speedMultiplier = isSprinting ? 1.5f : 1f;
+                    _bobTimer += Time.deltaTime * bobFrequency * speedMultiplier;
+                    
+                    float bobOffset = Mathf.Sin(_bobTimer) * bobAmplitude;
+                    playerCamera.localPosition = _originalCameraLocalPos + new Vector3(0f, bobOffset, 0f);
+                }
+                else
+                {
+                    _bobTimer = 0f;
+                    // 정지 시 부드럽게 원래 위치로 복귀
+                    playerCamera.localPosition = Vector3.Lerp(playerCamera.localPosition, _originalCameraLocalPos, Time.deltaTime * 10f);
+                }
+            }
+
+            // 애니메이션 파라미터 업데이트
+            if (_animator != null)
+            {
+                // 대기: 0, 걷기: 1, 달리기: 2 수준의 값으로 설정하여 애니메이터에 전달
+                float animSpeed = 0f;
+                if (isMoving)
+                {
+                    animSpeed = isSprinting ? 2f : 1f;
+                }
+                _animator.SetFloat("Speed", animSpeed);
+            }
+        }
+
+        private void HandleStamina(float h, float v)
+        {
+            // 1. 탈진 상태 처리 (최우선 순위)
+            if (_isExhausted)
+            {
+                _exhaustionTimer -= Time.deltaTime;
+                if (_exhaustionTimer <= 0)
+                {
+                    _isExhausted = false;
+                    Debug.Log("[Player] 탈진 회복! 다시 스태미나가 차오릅니다.");
+                }
+                
+                // 핵심: 탈진 상태(페널티) 동안에는 스태미나가 절대로 회복되지 않도록 여기서 함수를 완전히 끝냅니다!
+                return;
+            }
+
+            // 2. 정상 상태일 때 스태미나 소모 및 회복
+            bool isMoving = new Vector3(h, 0, v).sqrMagnitude > 0;
+            bool isTryingToSprint = Input.GetKey(KeyCode.LeftShift) && isMoving;
+
+            if (isTryingToSprint && currentStamina > 0)
+            {
+                currentStamina -= staminaDrainRate * Time.deltaTime;
+                
+                // 스태미나가 완전히 바닥났을 때 즉시 탈진 상태 돌입
+                if (currentStamina <= 0)
+                {
+                    currentStamina = 0;
+                    _isExhausted = true;
+                    _exhaustionTimer = exhaustionDuration;
+                    Debug.Log($"[Player] 스태미나 고갈! {exhaustionDuration}초 동안 탈진 상태가 됩니다.");
+                }
+            }
+            else if (!isTryingToSprint && currentStamina < maxStamina)
+            {
+                // 달리지 않고 쉴 때만 스태미나 회복
+                currentStamina += staminaRegenRate * Time.deltaTime;
+            }
+
+            currentStamina = Mathf.Clamp(currentStamina, 0, maxStamina);
         }
 
         private void HandleMouseInput()
@@ -70,15 +263,42 @@ namespace ProjectCap.Actors
         {
             if (bulletPrefab == null || firePoint == null)
             {
-                Debug.LogWarning("총알 프리팹 또는 발사 위치가 설정되지 않았습니다.");
+                Debug.LogWarning("총알 프리팹 또는 발사 위치가 설정되지 않았습니다. (무기 프리팹 내부에 'FirePoint' 오브젝트가 있는지 확인해주세요.)");
                 return;
             }
 
-            Instantiate(
-                bulletPrefab,
-                firePoint.position,
-                firePoint.rotation
-            );
+            Vector3 targetPoint;
+            if (playerCamera != null)
+            {
+                // 화면 중앙(에임 위치)으로 레이캐스트를 쏴서 목표 지점을 찾습니다.
+                Ray ray = new Ray(playerCamera.position, playerCamera.forward);
+                // aimLayerMask를 사용하여 플레이어 자신(콜라이더)은 무시하고 에임을 잡습니다.
+                if (Physics.Raycast(ray, out RaycastHit hit, 1000f, aimLayerMask))
+                {
+                    targetPoint = hit.point;
+                }
+                else
+                {
+                    // 부딪힌 곳이 없다면 카메라 정면의 아주 먼 곳을 목표로 잡습니다.
+                    targetPoint = playerCamera.position + playerCamera.forward * 1000f;
+                }
+            }
+            else
+            {
+                targetPoint = firePoint.position + firePoint.forward * 1000f;
+            }
+
+            // 총구에서 화면 중앙 목표 지점을 향하는 방향을 계산합니다.
+            Vector3 fireDirection = (targetPoint - firePoint.position).normalized;
+            Quaternion fireRotation = Quaternion.LookRotation(fireDirection);
+
+            GameObject bulletObj = Instantiate(bulletPrefab, firePoint.position, fireRotation);
+            
+            // 생성된 총알 컴포넌트를 가져와서 현재 플레이어의 공격력을 덮어씌워줍니다.
+            if (bulletObj.TryGetComponent(out Bullet bullet))
+            {
+                bullet.damage = playerDamage;
+            }
         }
 
         private void SecondaryAttack()
@@ -103,6 +323,101 @@ namespace ProjectCap.Actors
         {
             Debug.Log("[Player] 플레이어가 사망했습니다!");
             // TODO: 게임 오버 UI 띄우기 등 추가 예정
+        }
+
+        // --- 레벨업 및 경험치 시스템 ---
+        
+        // 경험치 보석을 먹었을 때 호출될 함수입니다.
+        public void AddExp(int amount)
+        {
+            currentExp += amount;
+            Debug.Log($"[Player] 경험치 획득: {amount} (현재: {currentExp}/{expToNextLevel})");
+            
+            // 경험치가 요구치를 넘으면 레벨업 처리 (한 번에 여러 레벨이 오를 수도 있으니 while문 사용)
+            while (currentExp >= expToNextLevel)
+            {
+                LevelUp();
+            }
+        }
+
+        private void LevelUp()
+        {
+            level++;
+            currentExp -= expToNextLevel;
+            expToNextLevel = Mathf.RoundToInt(expToNextLevel * 1.2f); // 다음 레벨업 요구 경험치 20% 증가
+            statPoints++; // 스탯 포인트 1 지급
+
+            _currentHealth = maxHealth; // 레벨업 시 체력 100% 회복 보너스
+            Debug.Log($"[Player] 레벨업! Level {level}, 사용 가능한 스탯 포인트: {statPoints}");
+        }
+
+        // --- 스탯 강화 함수들 (나중에 UI 버튼의 OnClick 이벤트에 연결하면 됩니다) ---
+
+        public void UpgradeDamage()
+        {
+            if (statPoints <= 0) return;
+            playerDamage += 10f; // 공격력 10 증가
+            statPoints--;
+            Debug.Log($"[Player] 공격력 강화 완료! 현재 공격력: {playerDamage}");
+        }
+
+        public void UpgradeHealth()
+        {
+            if (statPoints <= 0) return;
+            maxHealth += 20f; // 최대 체력 20 증가
+            _currentHealth += 20f; // 늘어난 최대치만큼 현재 체력도 증가
+            statPoints--;
+            Debug.Log($"[Player] 체력 강화 완료! 최대 체력: {maxHealth}");
+        }
+
+        public void UpgradeFireRate()
+        {
+            if (statPoints <= 0) return;
+            fireRate = Mathf.Max(0.1f, fireRate - 0.1f); // 쿨타임 0.1초 감소 (최소 0.1초 제한)
+            statPoints--;
+            Debug.Log($"[Player] 공격 속도 강화 완료! 현재 발사 간격: {fireRate}초");
+        }
+        
+        public void UpgradeMoveSpeed()
+        {
+            if (statPoints <= 0) return;
+            moveSpeed += 0.5f; // 기본 이동 속도 증가
+            statPoints--;
+            Debug.Log($"[Player] 이동 속도 강화 완료! 현재 속도: {moveSpeed}");
+        }
+
+        // UI 슬라이더 값 동기화 함수
+        private void UpdateUI()
+        {
+            if (hpSlider != null)
+            {
+                hpSlider.maxValue = maxHealth;
+                hpSlider.value = _currentHealth;
+            }
+            if (spSlider != null)
+            {
+                spSlider.maxValue = maxStamina;
+                spSlider.value = currentStamina;
+            }
+            if (expSlider != null)
+            {
+                expSlider.maxValue = expToNextLevel;
+                expSlider.value = currentExp;
+            }
+        }
+
+        private void OnGUI()
+        {
+            // 별도의 UI Canvas 설정 없이 화면 정중앙에 즉시 십자선(에임)을 그립니다.
+            float size = 16f;
+            float thickness = 2f;
+
+            Rect horizontalRect = new Rect((Screen.width - size) / 2f, (Screen.height - thickness) / 2f, size, thickness);
+            Rect verticalRect = new Rect((Screen.width - thickness) / 2f, (Screen.height - size) / 2f, thickness, size);
+
+            GUI.color = new Color(0f, 1f, 0f, 0.8f); // 반투명 초록색
+            GUI.DrawTexture(horizontalRect, Texture2D.whiteTexture);
+            GUI.DrawTexture(verticalRect, Texture2D.whiteTexture);
         }
     }
 }

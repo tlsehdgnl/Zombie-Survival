@@ -20,7 +20,7 @@ namespace ProjectCap.Utils
         public void Initialize(int amount, GameObject originPrefab = null)
         {
             expAmount = amount;
-            _originPrefab = originPrefab;
+            _originPrefab = originPrefab;   
         }
 
         private void OnTriggerEnter(Collider other)
