@@ -50,6 +50,7 @@ namespace ProjectCap.Actors.Enemy
             
             if (_agent != null)
             {
+                _agent.enabled = false; // 생성 시 에러 방지를 위해 일단 끕니다.
                 _agent.updatePosition = false;
                 _agent.updateRotation = false;
                 _agent.acceleration = 60f;
@@ -68,6 +69,7 @@ namespace ProjectCap.Actors.Enemy
                 _agent.isStopped = true;
                 _agent.ResetPath();
             }
+            if (_agent != null) _agent.enabled = false;
         }
 
         public void Initialize(float speed, float attackRange)
@@ -76,6 +78,8 @@ namespace ProjectCap.Actors.Enemy
             _attackRange = attackRange;
             if (_agent != null)
             {
+                _agent.enabled = true; // 위치가 잡힌 후 활성화
+                _agent.Warp(transform.position);
                 _agent.speed = _moveSpeed;
             }
             _knockbackVelocity = Vector3.zero;
@@ -85,7 +89,7 @@ namespace ProjectCap.Actors.Enemy
 
         public void OnUpdate(float deltaTime)
         {
-            if (TestPlayerMovement.Instance == null || _agent == null) return;
+            if (TestPlayerMovement.Instance == null || _agent == null || !_agent.enabled) return;
 
             if (_agent.isOnNavMesh && _agent.isStopped)
             {
@@ -120,7 +124,10 @@ namespace ProjectCap.Actors.Enemy
                 }
 
                 Vector3 targetPos = playerPos + (directionToEnemy * stopDist);
-                _agent.SetDestination(targetPos);
+                if (_agent.isActiveAndEnabled && _agent.isOnNavMesh)
+                {
+                    _agent.SetDestination(targetPos);
+                }
                 
                 Vector3 moveDirection = _agent.desiredVelocity.normalized;
                 targetVelocity = moveDirection * _moveSpeed;

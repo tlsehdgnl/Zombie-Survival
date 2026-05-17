@@ -155,8 +155,8 @@ namespace ProjectCap.Core
 
             if (PoolManager.Instance == null) return;
 
-            GameObject enemyGo = PoolManager.Instance.Get(data.prefab);
-            enemyGo.transform.position = spawnPos;
+            // 수정: 생성할 때부터 spawnPos를 전달합니다.
+            GameObject enemyGo = PoolManager.Instance.Get(data.prefab, spawnPos, Quaternion.identity);
             
             EnemyBase enemyBase = enemyGo.GetComponent<EnemyBase>();
             if (enemyBase != null)

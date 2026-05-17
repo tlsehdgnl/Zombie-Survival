@@ -334,13 +334,11 @@ namespace ProjectCap.Actors
                 yield return null;
             }
 
-            if (expGemPrefab != null)
+            if (expGemPrefab != null && enemyData != null)
             {
+                Vector3 spawnPos = transform.position + expGemOffset;
                 GameObject gemGo =
-                    PoolManager.Instance.Get(expGemPrefab);
-
-                gemGo.transform.position =
-                    transform.position + expGemOffset;
+                    PoolManager.Instance.Get(expGemPrefab, spawnPos, Quaternion.identity);
 
                 ExpGem gem =
                     gemGo.GetComponent<ExpGem>();
@@ -356,9 +354,17 @@ namespace ProjectCap.Actors
                 }
             }
 
-            PoolManager.Instance.Release(
-                enemyData.prefab,
-                gameObject);
+            if (enemyData != null)
+            {
+                PoolManager.Instance.Release(
+                    enemyData.prefab,
+                    gameObject);
+            }
+            else
+            {
+                // 데이터가 없는 경우 일반적인 파괴나 비활성화 처리
+                gameObject.SetActive(false);
+            }
         }
 
         public void Clear()
@@ -366,9 +372,16 @@ namespace ProjectCap.Actors
             if (UpdateManager.Instance != null)
                 UpdateManager.Instance.Unregister(this);
 
-            PoolManager.Instance.Release(
-                enemyData.prefab,
-                gameObject);
+            if (enemyData != null)
+            {
+                PoolManager.Instance.Release(
+                    enemyData.prefab,
+                    gameObject);
+            }
+            else
+            {
+                gameObject.SetActive(false);
+            }
         }
     }
 }

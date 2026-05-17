@@ -33,15 +33,14 @@ namespace ProjectCap.Core
         }
 
         /// <summary>
-        /// 풀에서 객체를 즉시 가져옵니다. (O(1))
+        /// 풀에서 객체를 가져오며 위치와 회전값을 즉시 설정합니다.
         /// </summary>
-        public GameObject Get(GameObject prefab)
+        public GameObject Get(GameObject prefab, Vector3 position, Quaternion rotation)
         {
             if (prefab == null) return null;
 
             int id = prefab.GetInstanceID();
 
-            // 1. 풀이 없으면 새로 생성
             if (!_pools.ContainsKey(id))
             {
                 _pools.Add(id, new Stack<GameObject>());
@@ -49,19 +48,28 @@ namespace ProjectCap.Core
 
             GameObject select = null;
 
-            // 2. 스택에 비활성 객체가 있으면 Pop
             if (_pools[id].Count > 0)
             {
                 select = _pools[id].Pop();
+                select.transform.position = position;
+                select.transform.rotation = rotation;
             }
-            // 3. 없으면 새로 생성 (Instantiate)
             else
             {
-                select = Instantiate(prefab, transform);
+                // 핵심: 생성할 때부터 올바른 위치를 주어 NavMesh 에러를 방지합니다.
+                select = Instantiate(prefab, position, rotation, transform);
             }
 
             select.SetActive(true);
             return select;
+        }
+
+        /// <summary>
+        /// 기존 방식 호환을 위한 메서드
+        /// </summary>
+        public GameObject Get(GameObject prefab)
+        {
+            return Get(prefab, transform.position, transform.rotation);
         }
 
         /// <summary>
