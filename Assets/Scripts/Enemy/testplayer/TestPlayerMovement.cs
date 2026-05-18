@@ -50,6 +50,10 @@ namespace ProjectCap.Actors
         [SerializeField] private float fireRate = 0.15f;
         [SerializeField] private LayerMask aimLayerMask = ~0;
 
+        [Header("총 사운드")]
+        [SerializeField] private AudioSource gunAudioSource;
+        [SerializeField] private AudioClip shootSound;
+
         [Header("카메라 흔들림")]
         [SerializeField] private float bobFrequency = 12f;
         [SerializeField] private float bobAmplitude = 0.015f;
@@ -347,6 +351,11 @@ namespace ProjectCap.Actors
                     spawnPos,
                     fireRotation
                 );
+
+            if (gunAudioSource != null && shootSound != null)
+            {
+                gunAudioSource.PlayOneShot(shootSound);
+            }
 
             if (bulletObj.TryGetComponent(out Bullet bullet))
             {

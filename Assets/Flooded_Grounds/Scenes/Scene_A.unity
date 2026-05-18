@@ -159685,6 +159685,8 @@ MonoBehaviour:
   aimLayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  gunAudioSource: {fileID: 0}
+  shootSound: {fileID: 8300000, guid: 0452920e66accca4daf14e773ec12c95, type: 3}
   bobFrequency: 12
   bobAmplitude: 0.015
   playerDamage: 30
