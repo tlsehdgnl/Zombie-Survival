@@ -160066,7 +160066,6 @@ GameObject:
   - component: {fileID: 1383901619}
   - component: {fileID: 1383901618}
   - component: {fileID: 1383901617}
-  - component: {fileID: 1383901616}
   m_Layer: 0
   m_Name: player
   m_TagString: Player
@@ -160074,45 +160073,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1383901616
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1383901615}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eee0bf490df0b4989a0aad8b34de8ca1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.PlayerController
-  moveSpeed: 5
-  sprintSpeedMultiplier: 1.5
-  maxHealth: 100
-  maxStamina: 100
-  currentStamina: 0
-  staminaDrainRate: 30
-  staminaRegenRate: 15
-  exhaustionDuration: 2
-  exhaustedSpeedMultiplier: 0.5
-  bulletPrefab: {fileID: 1817491795729337556, guid: cc7908406f2184de49bd03973a8d9182, type: 3}
-  firePoint: {fileID: 0}
-  fireRate: 1
-  aimLayerMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  playerCamera: {fileID: 0}
-  mouseSensitivity: 2
-  bobFrequency: 12
-  bobAmplitude: 0.015
-  playerDamage: 30
-  level: 1
-  currentExp: 0
-  expToNextLevel: 100
-  statPoints: 0
-  hpSlider: {fileID: 0}
-  spSlider: {fileID: 0}
-  expSlider: {fileID: 0}
 --- !u!54 &1383901617
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -160172,7 +160132,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1383901615}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 327da8a1ad32458458a6d86c0cfe3165, type: 3}
   m_Name: 
@@ -160184,8 +160144,27 @@ MonoBehaviour:
   mouseSensitivity: 1000
   cameraTransform: {fileID: 0}
   maxHealth: 100
+  maxStamina: 100
+  staminaDrainRate: 30
+  staminaRegenRate: 15
+  exhaustionDuration: 2
+  exhaustedSpeedMultiplier: 0.5
   bulletPrefab: {fileID: 1817491795729337556, guid: cc7908406f2184de49bd03973a8d9182, type: 3}
+  firePoint: {fileID: 0}
   fireRate: 0.15
+  aimLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  bobFrequency: 12
+  bobAmplitude: 0.015
+  playerDamage: 30
+  level: 1
+  currentExp: 0
+  expToNextLevel: 100
+  statPoints: 0
+  hpSlider: {fileID: 0}
+  spSlider: {fileID: 0}
+  expSlider: {fileID: 0}
 --- !u!136 &1383901620
 CapsuleCollider:
   m_ObjectHideFlags: 0
