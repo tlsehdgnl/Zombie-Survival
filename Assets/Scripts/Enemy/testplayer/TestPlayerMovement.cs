@@ -155,6 +155,32 @@ namespace ProjectCap.Actors
         // =========================
         // 이동 처리
         // =========================
+        public void Teleport(Vector3 position, Quaternion rotation)
+        {
+            if (_characterController != null)
+            {
+                _characterController.enabled = false;
+                transform.position = position;
+                transform.rotation = rotation;
+                _characterController.enabled = true;
+            }
+            else
+            {
+                transform.position = position;
+                transform.rotation = rotation;
+            }
+
+            // 시점 초기화
+            _xRotation = 0f;
+            if (cameraTransform != null)
+            {
+                cameraTransform.localRotation = Quaternion.identity;
+            }
+            
+            _verticalVelocity = 0f; // 낙하 속도 초기화
+            Debug.Log($"[Player] 텔레포트 완료: {position}");
+        }
+
         private void HandleMovement()
         {
             float x = Input.GetAxis("Horizontal");

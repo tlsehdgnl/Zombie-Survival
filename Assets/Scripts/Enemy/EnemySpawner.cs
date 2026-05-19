@@ -3,12 +3,12 @@
  * @purpose 웨이브 시스템과 데이터 기반 스폰 로직을 관리하는 시스템입니다.
  */
 
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using ProjectCap.Actors;
 using ProjectCap.Actors.Enemy;
-using ProjectCap.Utils;
 
 namespace ProjectCap.Core
 {
@@ -22,11 +22,20 @@ namespace ProjectCap.Core
         [Header("활성화 설정")]
         [SerializeField] private float triggerDistance = 20.0f; 
         [SerializeField] private bool showGizmos = true;      
+
+        [Header("보스 웨이브 설정")]
+        [SerializeField] private int bossWaveIndex = 4; // Wave 5 (인덱스 0부터 시작하므로 4)
+        [SerializeField] private Vector3 bossTeleportPos = new Vector3(0, 0, 0);
+        [SerializeField] private Vector3 bossTeleportRot = new Vector3(0, 0, 0);
+        [SerializeField] private bool useBossFixedSpawnPos = false; // 고정 좌표 사용 여부 체크박스
+        [SerializeField] private Vector3 bossFixedSpawnPos = new Vector3(0, 0, 0); // 보스 고정 소환 위치
+        [SerializeField] private float bossSpawnDistance = 5.0f; // 보스 소환 거리 (고정 좌표 미사용 시)
         
         private int _currentWaveIndex = 0;
         private float _waveTimer;
         private float _spawnTimer;
         private bool _isActivated = false; 
+        private bool _isBossTransitioning = false;
         
         private WaveData CurrentWave => (waveDataList != null && _currentWaveIndex < waveDataList.Count) ? waveDataList[_currentWaveIndex] : null;
 
@@ -67,6 +76,7 @@ namespace ProjectCap.Core
             _currentWaveIndex = 0;
             _waveTimer = 0f;
             _isActivated = false;
+            _isBossTransitioning = false;
             
             if (CurrentWave != null)
             {
@@ -77,6 +87,7 @@ namespace ProjectCap.Core
         public void OnUpdate(float deltaTime)
         {
             if (!_isRegistered) return;
+            if (_isBossTransitioning) return; // 보스 전환 중에는 업데이트 중지
             if (TestPlayerMovement.Instance == null) return;
 
             if (CurrentWave == null) return;
@@ -104,11 +115,35 @@ namespace ProjectCap.Core
             _currentWaveIndex++;
             _waveTimer = 0f;
             
-            if (CurrentWave != null)
+            if (_currentWaveIndex == bossWaveIndex)
+            {
+                StartCoroutine(BossTransitionRoutine());
+            }
+            else if (CurrentWave != null)
             {
                 _spawnTimer = 0f; 
                 Debug.Log($"[EnemySpawner] 다음 웨이브 시작! (Wave Index: {_currentWaveIndex + 1})");
             }
+        }
+
+        private IEnumerator BossTransitionRoutine()
+        {
+            _isBossTransitioning = true;
+            Debug.Log("[EnemySpawner] 보스 웨이브 전환 시작...");
+
+            if (TestPlayerMovement.Instance != null)
+            {
+                // 플레이어 텔레포트
+                TestPlayerMovement.Instance.Teleport(bossTeleportPos, Quaternion.Euler(bossTeleportRot));
+                Debug.Log("[EnemySpawner] 플레이어를 보스 구역으로 이동시켰습니다. 4초 후 보스가 소환됩니다.");
+            }
+
+            // 4초 대기
+            yield return new WaitForSeconds(4f);
+
+            _isBossTransitioning = false;
+            _spawnTimer = 0f; 
+            Debug.Log($"[EnemySpawner] 보스 웨이브 시작! (Wave Index: {_currentWaveIndex + 1})");
         }
 
         private void ClearAllEnemies()
@@ -133,17 +168,28 @@ namespace ProjectCap.Core
 
             Vector3 playerPos = TestPlayerMovement.Instance.transform.position;
             Vector3 spawnPos = Vector3.zero;
-
-            // --- 수정: 고정 spawnHeight 대신 플레이어의 Y축을 기본으로 사용 (지형 높이 대응) ---
             float baseHeight = playerPos.y;
 
-            // 핵심: 보스(BossData)라면 플레이어 정면에 소환
-            if (data.name.Contains("Boss") || (data.enemyName != null && data.enemyName.Contains("Boss")))
+            // 보스 여부 판별 (대소문자 구분 없이 "Boss" 포함 여부 확인)
+            bool isBoss = (data.name != null && data.name.IndexOf("Boss", System.StringComparison.OrdinalIgnoreCase) >= 0) || 
+                         (data.enemyName != null && data.enemyName.IndexOf("Boss", System.StringComparison.OrdinalIgnoreCase) >= 0);
+
+            if (isBoss)
             {
-                Vector3 playerForward = TestPlayerMovement.Instance.transform.forward;
-                playerForward.y = 0;
-                spawnPos = playerPos + (playerForward.normalized * 15f);
-                spawnPos.y = baseHeight;
+                // 체크박스가 켜져 있다면 고정 좌표 사용
+                if (useBossFixedSpawnPos)
+                {
+                    spawnPos = bossFixedSpawnPos;
+                    Debug.Log($"[EnemySpawner] 보스 고정 좌표 소환 모드: {spawnPos}");
+                }
+                else
+                {
+                    Vector3 playerForward = TestPlayerMovement.Instance.transform.forward;
+                    playerForward.y = 0;
+                    spawnPos = playerPos + (playerForward.normalized * bossSpawnDistance);
+                    spawnPos.y = baseHeight;
+                    Debug.Log($"[EnemySpawner] 보스 상대 좌표 소환 모드: {spawnPos}");
+                }
             }
             else
             {
@@ -156,21 +202,32 @@ namespace ProjectCap.Core
                 );
             }
 
-            // --- 수정: NavMesh 검사 로직 완화 ---
-            // 검색 반경을 10m로 확장하고, 실패하더라도 원래 계산된 spawnPos에서 생성을 진행합니다.
-            if (NavMesh.SamplePosition(spawnPos, out NavMeshHit hit, 10.0f, NavMesh.AllAreas))
+            // NavMesh 검사 (고정 좌표 모드인 보스는 검사를 건너뜁니다 - 위치 정확도 보장)
+            if (isBoss && useBossFixedSpawnPos)
             {
-                spawnPos = hit.position;
+                // 고정 좌표 사용 시에는 NavMesh 보정을 하지 않고 그 자리에 바로 생성
             }
             else
             {
-                // 실패 시 로그만 남기고 일단 소환 (게임 중단 방지)
-                Debug.LogWarning($"[EnemySpawner] Could not find exact NavMesh point for {data.enemyName}, spawning at original pos: {spawnPos}");
+                float sampleRadius = isBoss ? 1.0f : 10.0f; 
+                if (NavMesh.SamplePosition(spawnPos, out NavMeshHit hit, sampleRadius, NavMesh.AllAreas))
+                {
+                    spawnPos = hit.position;
+                }
+                else if (isBoss)
+                {
+                    Debug.LogWarning($"[EnemySpawner] 보스 구역 NavMesh 미검출! 계산된 위치({spawnPos})에 강제 소환합니다.");
+                }
             }
 
             if (PoolManager.Instance == null) return;
 
             GameObject enemyGo = PoolManager.Instance.Get(data.prefab, spawnPos, Quaternion.identity);
+            
+            if (isBoss)
+            {
+                Debug.Log($"[EnemySpawner] 보스 최종 소환 위치: {spawnPos} (플레이어 위치: {playerPos})");
+            }
             
             EnemyBase enemyBase = enemyGo.GetComponent<EnemyBase>();
             if (enemyBase != null)
