@@ -58,6 +58,25 @@ namespace ProjectCap.Actors
         [SerializeField] private float bobFrequency = 12f;
         [SerializeField] private float bobAmplitude = 0.015f;
 
+        [Header("FPS 반동")]
+        [SerializeField] private Transform weaponHolder;
+
+        [SerializeField] private float recoilKickback = 0.08f;
+        [SerializeField] private float recoilRotation = 2.5f;
+
+        [SerializeField] private float recoilReturnSpeed = 10f;
+        [SerializeField] private float recoilSnappiness = 18f;
+
+        [SerializeField] private float recoilYRandom = 0.8f;
+
+        private Vector3 currentRotation;
+        private Vector3 targetRotation;
+
+        private Vector3 currentPosition;
+        private Vector3 targetPosition;
+
+        private Vector3 weaponOriginalPos;
+
         [Header("전투 스탯")]
         [SerializeField] private float playerDamage = 30f;
 
@@ -105,6 +124,11 @@ namespace ProjectCap.Actors
             {
                 _originalCameraLocalPos = cameraTransform.localPosition;
             }
+
+            if (weaponHolder != null)
+            {
+                weaponOriginalPos = weaponHolder.localPosition;
+            }
         }
 
         private void Start()
@@ -121,6 +145,7 @@ namespace ProjectCap.Actors
             HandleMovement();
             HandleStamina();
             HandleAttack();
+            HandleFPSRecoil();
 
             UpdateUI();
         }
@@ -146,7 +171,11 @@ namespace ProjectCap.Actors
             if (cameraTransform != null)
             {
                 cameraTransform.localRotation =
-                    Quaternion.Euler(_xRotation, 0f, 0f);
+                    Quaternion.Euler(
+                        _xRotation + currentRotation.x,
+                        currentRotation.y,
+                        currentRotation.z
+                    );
             }
 
             transform.Rotate(Vector3.up * mouseX);
@@ -352,6 +381,8 @@ namespace ProjectCap.Actors
                     fireRotation
                 );
 
+            ApplyRecoil();
+
             if (gunAudioSource != null && shootSound != null)
             {
                 gunAudioSource.PlayOneShot(shootSound);
@@ -374,6 +405,57 @@ namespace ProjectCap.Actors
                     playerCol,
                     bulletCol
                 );
+            }
+        }
+
+        private void ApplyRecoil()
+        {
+            targetRotation += new Vector3(
+                -recoilRotation,
+                Random.Range(-recoilYRandom, recoilYRandom),
+                Random.Range(
+                    -recoilYRandom * 0.5f,
+                    recoilYRandom * 0.5f
+                )
+            );
+
+            targetPosition += new Vector3(
+                0f,
+                0f,
+                -recoilKickback
+            );
+        }
+
+        private void HandleFPSRecoil()
+        {
+            targetRotation = Vector3.Lerp(
+                targetRotation,
+                Vector3.zero,
+                recoilReturnSpeed * Time.deltaTime
+            );
+
+            currentRotation = Vector3.Slerp(
+                currentRotation,
+                targetRotation,
+                recoilSnappiness * Time.deltaTime
+            );
+
+            targetPosition = Vector3.Lerp(
+                targetPosition,
+                Vector3.zero,
+                recoilReturnSpeed * Time.deltaTime
+            );
+
+            currentPosition = Vector3.Lerp(
+                currentPosition,
+                targetPosition,
+                recoilSnappiness * Time.deltaTime
+            );
+
+            if (weaponHolder != null)
+            {
+                weaponHolder.localPosition =
+                    weaponOriginalPos + currentPosition;
             }
         }
 
