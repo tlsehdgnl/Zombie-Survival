@@ -5,6 +5,7 @@
 
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 using ProjectCap.Actors;
 using ProjectCap.Actors.Enemy;
 using ProjectCap.Utils;
@@ -131,31 +132,44 @@ namespace ProjectCap.Core
             if (data == null || data.prefab == null) return;
 
             Vector3 playerPos = TestPlayerMovement.Instance.transform.position;
-            Vector3 spawnPos;
+            Vector3 spawnPos = Vector3.zero;
+
+            // --- 수정: 고정 spawnHeight 대신 플레이어의 Y축을 기본으로 사용 (지형 높이 대응) ---
+            float baseHeight = playerPos.y;
 
             // 핵심: 보스(BossData)라면 플레이어 정면에 소환
-            if (data.name.Contains("Boss"))
+            if (data.name.Contains("Boss") || (data.enemyName != null && data.enemyName.Contains("Boss")))
             {
-                // 플레이어 정면 15m 위치 계산
                 Vector3 playerForward = TestPlayerMovement.Instance.transform.forward;
-                playerForward.y = 0; // 바닥 높이 평탄화
+                playerForward.y = 0;
                 spawnPos = playerPos + (playerForward.normalized * 15f);
-                spawnPos.y = spawnHeight;
+                spawnPos.y = baseHeight;
             }
             else
             {
-                // 일반 적은 기존 방식(랜덤 원형) 사용
+                // 일반 적은 랜덤 원형 위치 계산
                 Vector2 randomOffset = Random.insideUnitCircle.normalized * spawnRadius; 
                 spawnPos = new Vector3(
                     playerPos.x + randomOffset.x,
-                    spawnHeight, 
+                    baseHeight, 
                     playerPos.z + randomOffset.y
                 );
             }
 
+            // --- 수정: NavMesh 검사 로직 완화 ---
+            // 검색 반경을 10m로 확장하고, 실패하더라도 원래 계산된 spawnPos에서 생성을 진행합니다.
+            if (NavMesh.SamplePosition(spawnPos, out NavMeshHit hit, 10.0f, NavMesh.AllAreas))
+            {
+                spawnPos = hit.position;
+            }
+            else
+            {
+                // 실패 시 로그만 남기고 일단 소환 (게임 중단 방지)
+                Debug.LogWarning($"[EnemySpawner] Could not find exact NavMesh point for {data.enemyName}, spawning at original pos: {spawnPos}");
+            }
+
             if (PoolManager.Instance == null) return;
 
-            // 수정: 생성할 때부터 spawnPos를 전달합니다.
             GameObject enemyGo = PoolManager.Instance.Get(data.prefab, spawnPos, Quaternion.identity);
             
             EnemyBase enemyBase = enemyGo.GetComponent<EnemyBase>();

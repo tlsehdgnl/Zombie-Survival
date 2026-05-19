@@ -41,6 +41,11 @@ namespace ProjectCap.Actors.Enemy
         [SerializeField] private float _acceleration = 15f; // 가속도 값
         private Vector3 _currentHorizontalVelocity;
 
+        [Header("정지 감지 (Stuck Detection)")]
+        private Vector3 _lastPosition;
+        private float _stuckTimer;
+        private const float STUCK_THRESHOLD = 0.5f; // 0.5초 이상 멈추면 작동
+
         // 애니메이터가 실제 이동 속도를 읽을 수 있도록 제공
         public float CurrentSpeed => _currentHorizontalVelocity.magnitude;
 
@@ -54,6 +59,8 @@ namespace ProjectCap.Actors.Enemy
                 _agent.updatePosition = false;
                 _agent.updateRotation = false;
                 _agent.acceleration = 60f;
+                // --- 추가: 수동 분리 로직을 사용하므로 자체 회피는 끔 ---
+                _agent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
             }
 
             if (_groundLayer == 0) _groundLayer = LayerMask.GetMask("Default", "Ground");
@@ -87,13 +94,37 @@ namespace ProjectCap.Actors.Enemy
             _verticalVelocity = 0f;
         }
 
+        private void CheckGrounded(out RaycastHit hit)
+        {
+            // --- 수정: 유닛의 크기(_yOffset)에 비례하여 레이 시작점을 더 높이고 길게 설정 ---
+            // 피벗이 높이 있을수록 더 위에서 아래로 넓게 훑습니다.
+            float rayStartOffset = Mathf.Max(1.0f, _yOffset); 
+            Vector3 rayStart = transform.position + Vector3.up * rayStartOffset;
+            
+            // 레이 길이를 충분히 길게(시작점 + 오프셋 + 여유분 2m) 주어 공중 부양 시에도 바닥을 찾게 함
+            float rayDistance = rayStartOffset + _yOffset + _groundCheckDistance + 2.0f;
+            
+            _isGrounded = Physics.Raycast(rayStart, Vector3.down, out hit, rayDistance, _groundLayer, QueryTriggerInteraction.Ignore);
+            
+            // 디버그 레이 (빨간색이면 바닥 인식 못 함)
+            Debug.DrawRay(rayStart, Vector3.down * rayDistance, _isGrounded ? Color.green : Color.red);
+        }
+
         public void OnUpdate(float deltaTime)
         {
             if (TestPlayerMovement.Instance == null || _agent == null || !_agent.enabled) return;
 
-            if (_agent.isOnNavMesh && _agent.isStopped)
+            // NavMesh 기반 위치 보정 및 탈출 방지
+            if (_agent.isOnNavMesh)
             {
-                _agent.isStopped = false;
+                if (_agent.isStopped) _agent.isStopped = false;
+            }
+            else
+            {
+                if (NavMesh.SamplePosition(transform.position, out NavMeshHit navHit, 3.0f, NavMesh.AllAreas))
+                {
+                    _agent.Warp(navHit.position);
+                }
             }
 
             Vector3 targetVelocity = Vector3.zero;
@@ -109,7 +140,7 @@ namespace ProjectCap.Actors.Enemy
             else
             {
                 Vector3 playerPos = TestPlayerMovement.Instance.transform.position;
-                float stopDist = _attackRange * 0.9f;
+                float stopDist = _attackRange * 0.85f;
 
                 Vector3 directionToEnemy = transform.position - playerPos;
                 directionToEnemy.y = 0;
@@ -123,17 +154,47 @@ namespace ProjectCap.Actors.Enemy
                     directionToEnemy = Vector3.forward;
                 }
 
-                Vector3 targetPos = playerPos + (directionToEnemy * stopDist);
-                if (_agent.isActiveAndEnabled && _agent.isOnNavMesh)
+                float angleOffset = (gameObject.GetInstanceID() % 10 - 5) * 5f; 
+                Vector3 spreadDir = Quaternion.Euler(0, angleOffset, 0) * directionToEnemy;
+                Vector3 targetPos = playerPos + (spreadDir * stopDist);
+                
+                if (_agent.isOnNavMesh)
                 {
                     _agent.SetDestination(targetPos);
                 }
                 
                 Vector3 moveDirection = _agent.desiredVelocity.normalized;
+                
+                if (moveDirection.sqrMagnitude < 0.01f || _agent.pathStatus == NavMeshPathStatus.PathPartial)
+                {
+                    moveDirection = (playerPos - transform.position).normalized;
+                }
+
                 targetVelocity = moveDirection * _moveSpeed;
 
                 Vector3 separationForce = CalculateSeparationForce();
-                targetVelocity += Vector3.ClampMagnitude(separationForce * separationStrength, _moveSpeed);
+                if (Vector3.Dot(separationForce, moveDirection) < 0)
+                {
+                    separationForce *= 0.5f;
+                }
+                targetVelocity += Vector3.ClampMagnitude(separationForce * separationStrength, _moveSpeed * 0.7f);
+
+                float distMoved = Vector3.Distance(transform.position, _lastPosition);
+                if (distMoved < 0.01f && targetVelocity.sqrMagnitude > 0.1f)
+                {
+                    _stuckTimer += deltaTime;
+                    if (_stuckTimer >= STUCK_THRESHOLD)
+                    {
+                        Vector3 nudge = Random.insideUnitSphere;
+                        nudge.y = 0;
+                        targetVelocity += nudge.normalized * _moveSpeed * 0.5f;
+                    }
+                }
+                else
+                {
+                    _stuckTimer = 0f;
+                }
+                _lastPosition = transform.position;
 
                 Vector3 lookDir = playerPos - transform.position;
                 lookDir.y = 0;
@@ -141,19 +202,16 @@ namespace ProjectCap.Actors.Enemy
                 if (lookDir != Vector3.zero)
                 {
                     Quaternion targetRotation = Quaternion.LookRotation(lookDir);
-                    transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, 10f * deltaTime);
+                    transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, 8f * deltaTime);
                 }
             }
 
-            // 가속도 적용 (MoveTowards로 부드럽게 속도 증가)
             _currentHorizontalVelocity = Vector3.MoveTowards(_currentHorizontalVelocity, targetVelocity, _acceleration * deltaTime);
 
             ApplyGravity(deltaTime);
 
-            // --- 수정: 슬라이딩 방지 임계값 적용 ---
-            // 실제 속도가 아주 낮을 때(발을 떼는 중일 때)는 몸을 움직이지 않음
             Vector3 moveAmount = Vector3.zero;
-            if (_currentHorizontalVelocity.magnitude > 0.3f)
+            if (_currentHorizontalVelocity.magnitude > 0.01f)
             {
                 moveAmount = _currentHorizontalVelocity * deltaTime;
                 
@@ -173,20 +231,31 @@ namespace ProjectCap.Actors.Enemy
             if (_isGrounded)
             {
                 float targetY = groundHit.point.y + _yOffset;
-                nextPosition.y = Mathf.Lerp(transform.position.y, targetY, deltaTime * 20f);
+                float lerpSpeed = 15f + (_currentHorizontalVelocity.magnitude * 3f);
+                nextPosition.y = Mathf.Lerp(transform.position.y, targetY, deltaTime * lerpSpeed);
+                
+                if (nextPosition.y < groundHit.point.y + _yOffset - 0.1f)
+                {
+                    nextPosition.y = groundHit.point.y + _yOffset;
+                }
+            }
+            else
+            {
+                // --- 추가: 바닥을 놓쳤을 때의 안전장치 ---
+                // 만약 NavMesh보다 너무 낮게 내려갔다면 강제로 NavMesh 높이로 복귀
+                if (_agent.isOnNavMesh)
+                {
+                    float navY = _agent.nextPosition.y;
+                    if (nextPosition.y < navY - 2.0f) 
+                    {
+                        nextPosition.y = navY;
+                        _verticalVelocity = 0f;
+                    }
+                }
             }
 
             transform.position = nextPosition;
             _agent.nextPosition = transform.position;
-        }
-
-        private void CheckGrounded(out RaycastHit hit)
-        {
-            Vector3 rayStart = transform.position + Vector3.up * 0.1f;
-            float rayDistance = _yOffset + _groundCheckDistance + 0.1f;
-            // QueryTriggerInteraction.Ignore를 추가하여 화살 같은 트리거 콜라이더를 지면으로 인식하지 않게 함
-            _isGrounded = Physics.Raycast(rayStart, Vector3.down, out hit, rayDistance, _groundLayer, QueryTriggerInteraction.Ignore);
-            Debug.DrawRay(rayStart, Vector3.down * rayDistance, _isGrounded ? Color.green : Color.red);
         }
 
         private void ApplyGravity(float deltaTime)

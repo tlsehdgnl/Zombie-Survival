@@ -135,6 +135,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.EnemyBase
   enemyData: {fileID: 0}
   currentState: 0
+  animator: {fileID: 0}
   expGemPrefab: {fileID: 2751123977717108225, guid: 478d5fb6c6a85794baeb12a80ad19bea, type: 3}
   expGemOffset: {x: 0, y: -1, z: 0}
   dissolvePropertyName: _Dissolve
@@ -156,7 +157,7 @@ MonoBehaviour:
   _yOffset: 2
   _groundLayer:
     serializedVersion: 2
-    m_Bits: 55
+    m_Bits: 0
   separationRadius: 1.2
   separationStrength: 2
   _acceleration: 15

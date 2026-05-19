@@ -179,9 +179,11 @@ namespace ProjectCap.Actors
             {
                 var stateInfo = animator.GetCurrentAnimatorStateInfo(0);
 
-                if (stateInfo.IsTag("Attack") ||
-                    stateInfo.IsName("Attack") ||
-                    stateInfo.IsName("AttackState"))
+                // 애니메이터가 실제로 공격 동작을 수행 중일 때만 이동을 멈춤
+                if (stateInfo.IsTag("Attack") || 
+                    stateInfo.IsName("Attack") || 
+                    stateInfo.IsName("AttackState") ||
+                    animator.IsInTransition(0))
                 {
                     movement.ApplyGravityOnly(deltaTime);
                     return;
@@ -206,6 +208,7 @@ namespace ProjectCap.Actors
             if (movement != null)
                 movement.ApplyGravityOnly(deltaTime);
 
+            bool isActuallyAttacking = false;
             if (animator != null)
             {
                 var stateInfo = animator.GetCurrentAnimatorStateInfo(0);
@@ -214,8 +217,10 @@ namespace ProjectCap.Actors
                     stateInfo.IsName("Attack") ||
                     stateInfo.IsName("AttackState"))
                 {
-                    if (stateInfo.normalizedTime < 0.8f)
-                        return;
+                    isActuallyAttacking = true;
+                    // 공격 애니메이션이 거의 끝났다면 추적 가능하게 함
+                    if (stateInfo.normalizedTime >= 0.8f)
+                        isActuallyAttacking = false;
                 }
             }
 
@@ -224,13 +229,14 @@ namespace ProjectCap.Actors
                     transform.position,
                     TestPlayerMovement.Instance.transform.position);
 
-            if (distanceToPlayer > enemyData.attackRange)
+            // 공격 중이 아니면서 사거리를 벗어났다면 즉시 추적
+            if (!isActuallyAttacking && distanceToPlayer > enemyData.attackRange * 1.1f)
             {
                 ChangeState(EnemyState.Chasing);
                 return;
             }
 
-            if (Time.time >= _lastAttackTime + enemyData.attackCooldown)
+            if (!isActuallyAttacking && Time.time >= _lastAttackTime + enemyData.attackCooldown)
             {
                 Attack();
                 _lastAttackTime = Time.time;
