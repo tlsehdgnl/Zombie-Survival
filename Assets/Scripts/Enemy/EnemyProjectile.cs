@@ -75,15 +75,15 @@ namespace ProjectCap.Actors.Enemy
             // 플레이어 태그 확인 (TestPlayerMovement가 있는 객체)
             if (other.CompareTag("Player"))
             {
-                // 플레이어에게 데미지 전달 (임시로 TestPlayerMovement.Instance 사용, 추후 IDamageable 인터페이스로 개선 가능)
+                // 플레이어에게 데미지 전달
                 if (TestPlayerMovement.Instance != null)
                 {
                     TestPlayerMovement.Instance.TakeDamage(_damage);
                 }
                 Release();
             }
-            // 장애물 충돌 시에도 제거 (추후 필요 시 레이어 추가)
-            else if (other.gameObject.layer == LayerMask.NameToLayer("Ground") || other.CompareTag("Obstacle"))
+            // 장애물(지형 등) 충돌 시 제거 ("Obstacle" 태그 에러 방지 위해 Layer만 체크)
+            else if (other.gameObject.layer == LayerMask.NameToLayer("Ground") || other.gameObject.layer == LayerMask.NameToLayer("Default"))
             {
                 Release();
             }

@@ -10,15 +10,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
       propertyPath: m_LocalScale.x
-      value: 3
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
       propertyPath: m_LocalScale.y
-      value: 3
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
       propertyPath: m_LocalScale.z
-      value: 3
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9210cbb7538c55d42b7a8283d1df1757, type: 3}
       propertyPath: m_LocalPosition.x
@@ -204,8 +204,6 @@ MonoBehaviour:
   dissolvePropertyName: _DissolveAmount
   dissolveDuration: 1
   dropHeight: 20
-  dropDuration: 2
-  landingDelay: 2
   roarDuration: 6
-  landingHeight: 10
-  normalHeight: 1
+  dropDuration: 2
+  groundOffset: 3

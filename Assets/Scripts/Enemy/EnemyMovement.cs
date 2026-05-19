@@ -206,6 +206,7 @@ namespace ProjectCap.Actors.Enemy
                 }
             }
 
+            // 가속도 적용 (물리 수동 이동 방식 롤백)
             _currentHorizontalVelocity = Vector3.MoveTowards(_currentHorizontalVelocity, targetVelocity, _acceleration * deltaTime);
 
             ApplyGravity(deltaTime);
@@ -217,6 +218,7 @@ namespace ProjectCap.Actors.Enemy
                 
                 if (_isGrounded)
                 {
+                    // 경사면을 따라 미끄러지도록 보정
                     moveAmount = Vector3.ProjectOnPlane(moveAmount, groundHit.normal);
                 }
             }
@@ -231,18 +233,16 @@ namespace ProjectCap.Actors.Enemy
             if (_isGrounded)
             {
                 float targetY = groundHit.point.y + _yOffset;
-                float lerpSpeed = 15f + (_currentHorizontalVelocity.magnitude * 3f);
-                nextPosition.y = Mathf.Lerp(transform.position.y, targetY, deltaTime * lerpSpeed);
+                // 이전보다 Lerp를 부드럽게 조정하여 요동침 방지 (15f -> 10f 고정)
+                nextPosition.y = Mathf.Lerp(transform.position.y, targetY, deltaTime * 10f);
                 
-                if (nextPosition.y < groundHit.point.y + _yOffset - 0.1f)
+                if (nextPosition.y < groundHit.point.y + _yOffset - 0.2f)
                 {
                     nextPosition.y = groundHit.point.y + _yOffset;
                 }
             }
             else
             {
-                // --- 추가: 바닥을 놓쳤을 때의 안전장치 ---
-                // 만약 NavMesh보다 너무 낮게 내려갔다면 강제로 NavMesh 높이로 복귀
                 if (_agent.isOnNavMesh)
                 {
                     float navY = _agent.nextPosition.y;

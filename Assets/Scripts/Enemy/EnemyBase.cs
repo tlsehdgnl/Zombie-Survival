@@ -164,8 +164,24 @@ namespace ProjectCap.Actors
 
             if (animator != null)
             {
-                float physicalSpeed =
-                    (movement != null) ? movement.CurrentSpeed : 0f;
+                float physicalSpeed = 0f;
+
+                // --- 수정: 끼었을 때 걷기 모션이 멈추는(Idle) 현상 방지 ---
+                if (currentState == EnemyState.Chasing)
+                {
+                    // Chasing 상태라면 실제 물리 속도(CurrentSpeed)가 0에 가깝더라도
+                    // 걷는 모션이 유지되도록 최소값(예: moveSpeed)을 강제로 줌
+                    physicalSpeed = (enemyData != null) ? enemyData.moveSpeed : 1f;
+                }
+                else if (currentState == EnemyState.Attacking)
+                {
+                    // 공격 상태 및 쿨타임(공격 텀) 중에는 확실하게 멈춰있도록 0 처리
+                    physicalSpeed = 0f;
+                }
+                else
+                {
+                    physicalSpeed = (movement != null) ? movement.CurrentSpeed : 0f;
+                }
 
                 animator.SetFloat("Speed", physicalSpeed);
             }
