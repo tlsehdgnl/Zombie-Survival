@@ -1,8 +1,4 @@
-/**
- * @file TestPlayerMovement.cs
- * @purpose 플레이어 이동, 점프, 스태미나, 전투, 레벨 시스템 등을 관리합니다.
- */
-
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using ProjectCap.Utils;
@@ -27,8 +23,14 @@ namespace ProjectCap.Actors
 
         [Header("체력 설정")]
         [SerializeField] private float maxHealth = 100f;
+
         private float _currentHealth;
+
         public float CurrentHealth => _currentHealth;
+
+        [Header("체력 UI")]
+        [SerializeField] private Image hpFillImage;
+        [SerializeField] private TMP_Text hpText;
 
         [Header("스태미나 설정")]
         [SerializeField] private float maxStamina = 100f;
@@ -58,19 +60,27 @@ namespace ProjectCap.Actors
         [SerializeField] private float bobFrequency = 12f;
         [SerializeField] private float bobAmplitude = 0.015f;
 
+        [Header("FPS 반동")]
+        [SerializeField] private Transform weaponHolder;
+
+        [SerializeField] private float recoilKickback = 0.08f;
+        [SerializeField] private float recoilRotation = 2.5f;
+
+        [SerializeField] private float recoilReturnSpeed = 10f;
+        [SerializeField] private float recoilSnappiness = 18f;
+
+        [SerializeField] private float recoilYRandom = 0.8f;
+
+        private Vector3 currentRotation;
+        private Vector3 targetRotation;
+
+        private Vector3 currentPosition;
+        private Vector3 targetPosition;
+
+        private Vector3 weaponOriginalPos;
+
         [Header("전투 스탯")]
         [SerializeField] private float playerDamage = 30f;
-
-        [Header("레벨 시스템")]
-        [SerializeField] private int level = 1;
-        [SerializeField] private int currentExp = 0;
-        [SerializeField] private int expToNextLevel = 100;
-        [SerializeField] private int statPoints = 0;
-
-        [Header("UI")]
-        [SerializeField] private Slider hpSlider;
-        [SerializeField] private Slider spSlider;
-        [SerializeField] private Slider expSlider;
 
         private CharacterController _characterController;
         private Animator _animator;
@@ -98,12 +108,20 @@ namespace ProjectCap.Actors
 
             if (cameraTransform == null)
             {
-                cameraTransform = GetComponentInChildren<Camera>()?.transform;
+                cameraTransform =
+                    GetComponentInChildren<Camera>()?.transform;
             }
 
             if (cameraTransform != null)
             {
-                _originalCameraLocalPos = cameraTransform.localPosition;
+                _originalCameraLocalPos =
+                    cameraTransform.localPosition;
+            }
+
+            if (weaponHolder != null)
+            {
+                weaponOriginalPos =
+                    weaponHolder.localPosition;
             }
         }
 
@@ -121,6 +139,7 @@ namespace ProjectCap.Actors
             HandleMovement();
             HandleStamina();
             HandleAttack();
+            HandleFPSRecoil();
 
             UpdateUI();
         }
@@ -146,7 +165,11 @@ namespace ProjectCap.Actors
             if (cameraTransform != null)
             {
                 cameraTransform.localRotation =
-                    Quaternion.Euler(_xRotation, 0f, 0f);
+                    Quaternion.Euler(
+                        _xRotation + currentRotation.x,
+                        currentRotation.y,
+                        currentRotation.z
+                    );
             }
 
             transform.Rotate(Vector3.up * mouseX);
@@ -238,11 +261,6 @@ namespace ProjectCap.Actors
                     velocity * Time.deltaTime
                 );
             }
-            else
-            {
-                transform.position +=
-                    move * currentSpeed * Time.deltaTime;
-            }
 
             HandleHeadbob(isMoving, isSprinting);
             UpdateAnimation(isMoving, isSprinting);
@@ -315,11 +333,6 @@ namespace ProjectCap.Actors
 
                 FireBullet();
             }
-
-            if (Input.GetMouseButtonDown(1))
-            {
-                SecondaryAttack();
-            }
         }
 
         private void FireBullet()
@@ -330,18 +343,11 @@ namespace ProjectCap.Actors
                 return;
             }
 
-            Vector3 spawnPos;
-
-            if (firePoint != null)
-            {
-                spawnPos = firePoint.position;
-            }
-            else
-            {
-                spawnPos =
-                    cameraTransform.position +
-                    cameraTransform.forward * 0.5f;
-            }
+            Vector3 spawnPos =
+                firePoint != null
+                ? firePoint.position
+                : cameraTransform.position +
+                  cameraTransform.forward * 0.5f;
 
             Ray ray = new Ray(
                 cameraTransform.position,
@@ -378,7 +384,10 @@ namespace ProjectCap.Actors
                     fireRotation
                 );
 
-            if (gunAudioSource != null && shootSound != null)
+            ApplyRecoil();
+
+            if (gunAudioSource != null &&
+                shootSound != null)
             {
                 gunAudioSource.PlayOneShot(shootSound);
             }
@@ -387,25 +396,60 @@ namespace ProjectCap.Actors
             {
                 bullet.damage = playerDamage;
             }
-
-            Collider playerCol =
-                GetComponent<Collider>();
-
-            Collider bulletCol =
-                bulletObj.GetComponent<Collider>();
-
-            if (playerCol && bulletCol)
-            {
-                Physics.IgnoreCollision(
-                    playerCol,
-                    bulletCol
-                );
-            }
         }
 
-        private void SecondaryAttack()
+        // =========================
+        // FPS 반동
+        // =========================
+        private void ApplyRecoil()
         {
-            Debug.Log("[Player] 보조 공격!");
+            targetRotation += new Vector3(
+                -recoilRotation,
+                Random.Range(-recoilYRandom, recoilYRandom),
+                Random.Range(
+                    -recoilYRandom * 0.5f,
+                    recoilYRandom * 0.5f
+                )
+            );
+
+            targetPosition += new Vector3(
+                0f,
+                0f,
+                -recoilKickback
+            );
+        }
+
+        private void HandleFPSRecoil()
+        {
+            targetRotation = Vector3.Lerp(
+                targetRotation,
+                Vector3.zero,
+                recoilReturnSpeed * Time.deltaTime
+            );
+
+            currentRotation = Vector3.Slerp(
+                currentRotation,
+                targetRotation,
+                recoilSnappiness * Time.deltaTime
+            );
+
+            targetPosition = Vector3.Lerp(
+                targetPosition,
+                Vector3.zero,
+                recoilReturnSpeed * Time.deltaTime
+            );
+
+            currentPosition = Vector3.Lerp(
+                currentPosition,
+                targetPosition,
+                recoilSnappiness * Time.deltaTime
+            );
+
+            if (weaponHolder != null)
+            {
+                weaponHolder.localPosition =
+                    weaponOriginalPos + currentPosition;
+            }
         }
 
         // =========================
@@ -483,6 +527,15 @@ namespace ProjectCap.Actors
 
             _currentHealth -= amount;
 
+            _currentHealth =
+                Mathf.Clamp(
+                    _currentHealth,
+                    0f,
+                    maxHealth
+                );
+
+            UpdateUI();
+
             if (_currentHealth <= 0)
             {
                 Die();
@@ -495,97 +548,29 @@ namespace ProjectCap.Actors
         }
 
         // =========================
-        // 경험치 시스템
-        // =========================
-        public void AddExp(int amount)
-        {
-            currentExp += amount;
-
-            while (currentExp >= expToNextLevel)
-            {
-                LevelUp();
-            }
-        }
-
-        private void LevelUp()
-        {
-            level++;
-
-            currentExp -= expToNextLevel;
-
-            expToNextLevel =
-                Mathf.RoundToInt(
-                    expToNextLevel * 1.2f
-                );
-
-            statPoints++;
-
-            _currentHealth = maxHealth;
-
-            Debug.Log($"레벨업! 현재 레벨: {level}");
-        }
-
-        // =========================
-        // 스탯 업그레이드
-        // =========================
-        public void UpgradeDamage()
-        {
-            if (statPoints <= 0) return;
-
-            playerDamage += 10f;
-            statPoints--;
-        }
-
-        public void UpgradeHealth()
-        {
-            if (statPoints <= 0) return;
-
-            maxHealth += 20f;
-            _currentHealth += 20f;
-            statPoints--;
-        }
-
-        public void UpgradeFireRate()
-        {
-            if (statPoints <= 0) return;
-
-            fireRate =
-                Mathf.Max(0.05f, fireRate - 0.02f);
-
-            statPoints--;
-        }
-
-        public void UpgradeMoveSpeed()
-        {
-            if (statPoints <= 0) return;
-
-            moveSpeed += 0.5f;
-            sprintSpeed += 0.5f;
-
-            statPoints--;
-        }
-
-        // =========================
         // UI
         // =========================
         private void UpdateUI()
         {
-            if (hpSlider != null)
+            if (hpFillImage != null)
             {
-                hpSlider.maxValue = maxHealth;
-                hpSlider.value = _currentHealth;
+                float hpPercent =
+                    _currentHealth / maxHealth;
+
+                hpFillImage.fillAmount = hpPercent;
+
+                hpFillImage.color =
+                    Color.Lerp(
+                        Color.red,
+                        Color.green,
+                        hpPercent
+                    );
             }
 
-            if (spSlider != null)
+            if (hpText != null)
             {
-                spSlider.maxValue = maxStamina;
-                spSlider.value = _currentStamina;
-            }
-
-            if (expSlider != null)
-            {
-                expSlider.maxValue = expToNextLevel;
-                expSlider.value = currentExp;
+                hpText.text =
+                    $"{Mathf.CeilToInt(_currentHealth)} / {Mathf.CeilToInt(maxHealth)}";
             }
         }
 
