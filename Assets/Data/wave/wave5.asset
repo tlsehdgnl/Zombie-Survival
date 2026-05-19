@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: wave5
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.WaveData
   waveIndex: 4
-  duration: 400
+  duration: 999999
   spawnableEnemies:
   - enemyData: {fileID: 11400000, guid: 049d199895554f848accbf7a10e449ea, type: 2}
     spawnProbability: 1
   spawnInterval: 999999
   spawnCountAtOnce: 1
   healthMultiplier: 1
-  speedMultiplier: 1
   expMultiplier: 1
+  speedMultiplier: 1
   damageMultiplier: 1

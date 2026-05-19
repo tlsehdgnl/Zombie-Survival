@@ -23,5 +23,5 @@ MonoBehaviour:
   spawnCountAtOnce: 3
   healthMultiplier: 1.2
   expMultiplier: 2
-  speedMultiplier: 1.2
+  speedMultiplier: 1.1
   damageMultiplier: 1.2
