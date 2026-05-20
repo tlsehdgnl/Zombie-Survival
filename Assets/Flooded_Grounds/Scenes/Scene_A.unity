@@ -1834,7 +1834,7 @@ Transform:
   m_GameObject: {fileID: 14659970}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 380, y: 18, z: 410}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -46535,7 +46535,13 @@ MonoBehaviour:
   spawnRadius: 15
   spawnHeight: 27
   triggerDistance: 100
-  showGizmos: 1
+  showGizmos: 0
+  bossWaveIndex: 4
+  bossTeleportPos: {x: 367.08, y: 16.45177, z: 454.58}
+  bossTeleportRot: {x: 0, y: 0, z: 0}
+  useBossFixedSpawnPos: 0
+  bossFixedSpawnPos: {x: 367.08, y: 19.32, z: 524.8}
+  bossSpawnDistance: 30
 --- !u!4 &405582590
 Transform:
   m_ObjectHideFlags: 0
@@ -192388,6 +192394,37 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 04c36f15bbecd854cab50deedb5c594f, type: 3}
+--- !u!1 &1666368336
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1666368337}
+  m_Layer: 0
+  m_Name: BOSSPOINT
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1666368337
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1666368336}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 367.08, y: 19.32, z: 524.8}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1666739297
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -251851,3 +251888,4 @@ SceneRoots:
   - {fileID: 1383901623}
   - {fileID: 385983335}
   - {fileID: 705911417}
+  - {fileID: 1666368337}

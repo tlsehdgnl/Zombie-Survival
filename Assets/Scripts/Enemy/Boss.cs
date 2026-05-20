@@ -21,6 +21,8 @@ namespace ProjectCap.Actors.Enemy
         public override void Initialize(float healthMultiplier = 1, float speedMultiplier = 1, float expMultiplier = 1, float damageMultiplier = 1)
         {
             base.Initialize(healthMultiplier, speedMultiplier, expMultiplier, damageMultiplier);
+            
+            // 낙하 연출은 생략하고, 포효 시퀀스 코루틴 시작
             StartCoroutine(BossSkyDropSequence());
         }
 
@@ -28,53 +30,46 @@ namespace ProjectCap.Actors.Enemy
         {
             _isIntroPlaying = true;
 
-            // 1. 정확한 지면 높이 계산 (Raycast)
-            float groundY = transform.position.y;
-            if (Physics.Raycast(transform.position + Vector3.up * 10f, Vector3.down, out RaycastHit hit, 20f))
+            // 1. 소환된 위치에서 지면 높이 최종 보정
+            Vector3 spawnedPos = transform.position;
+            float groundY = spawnedPos.y;
+            if (Physics.Raycast(spawnedPos + Vector3.up * 10f, Vector3.down, out RaycastHit hit, 20f))
             {
                 groundY = hit.point.y;
             }
+            transform.position = new Vector3(spawnedPos.x, groundY + groundOffset, spawnedPos.z);
 
-            // 2. 시작 및 목표 위치 설정 (groundOffset 적용)
-            Vector3 targetPos = new Vector3(transform.position.x, groundY + groundOffset, transform.position.z);
-
-            Vector3 startPos = targetPos + Vector3.up * dropHeight;
-            transform.position = startPos;
-
-            // 3. 애니메이션 실행
-            if (animator != null) animator.SetTrigger("Appear"); 
-
-            // 4. 낙하 연출
-            float elapsed = 0f;
-            while (elapsed < dropDuration)
-            {
-                elapsed += Time.deltaTime;
-                transform.position = Vector3.Lerp(startPos, targetPos, elapsed / dropDuration);
-                yield return null;
-            }
-
-            // 5. 착지 완료 후 위치 고정
-            transform.position = targetPos;
-
-            // 추가: 포효하기 전에 플레이어를 즉시 바라보게 함
+            // 2. 즉시 플레이어를 바라보게 함
             if (TestPlayerMovement.Instance != null)
             {
                 Vector3 lookDir = TestPlayerMovement.Instance.transform.position - transform.position;
-                lookDir.y = 0; // 수평 회전만 적용
+                lookDir.y = 0; 
                 if (lookDir != Vector3.zero)
                 {
                     transform.rotation = Quaternion.LookRotation(lookDir);
                 }
             }
 
-            if (animator != null) animator.SetTrigger("Roar");
-            Debug.Log($"[Boss] 쾅! 보스 착지 완료. 플레이어를 향해 포효 시작.");
+            // 3. 포효 애니메이션 실행
+            if (animator != null)
+            {
+                animator.SetTrigger("Roar");
+                Debug.Log($"[Boss] 등장! 포효를 시작합니다.");
+            }
 
-            // 포효 애니메이션이 끝날 때까지 대기 (이 시간 동안 OnUpdate의 이동 로직은 무시됨)
+            // 4. 포효 시간 동안 대기
             yield return new WaitForSeconds(roarDuration);
 
             _isIntroPlaying = false;
+
+            // 5. 모든 연출 종료 후 NavMeshAgent 활성화 및 추격 시작
+            UnityEngine.AI.NavMeshAgent agent = GetComponent<UnityEngine.AI.NavMeshAgent>();
+            if (agent != null)
+            {
+                agent.enabled = true;
+                agent.Warp(transform.position); 
             }
+        }
 
         public override void OnUpdate(float deltaTime)
         {
@@ -88,7 +83,9 @@ namespace ProjectCap.Actors.Enemy
 
             float distance = Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position);
 
-            if (distance > 5.0f)
+            // 모델 크기(6배)를 고려하여 공격 패턴 거리 조정
+            // 근접 공격 범위를 10f 정도로 넓게 잡음
+            if (distance > 10.0f)
             {
                 animator.SetTrigger("Attack_Jump");
             }

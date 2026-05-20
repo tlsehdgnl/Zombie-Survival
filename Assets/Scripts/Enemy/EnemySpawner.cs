@@ -25,11 +25,11 @@ namespace ProjectCap.Core
 
         [Header("보스 웨이브 설정")]
         [SerializeField] private int bossWaveIndex = 4; // Wave 5 (인덱스 0부터 시작하므로 4)
-        [SerializeField] private Vector3 bossTeleportPos = new Vector3(0, 0, 0);
+        [SerializeField] private Vector3 bossTeleportPos = new Vector3(380f, 17f, 400f);
         [SerializeField] private Vector3 bossTeleportRot = new Vector3(0, 0, 0);
         [SerializeField] private bool useBossFixedSpawnPos = false; // 고정 좌표 사용 여부 체크박스
-        [SerializeField] private Vector3 bossFixedSpawnPos = new Vector3(0, 0, 0); // 보스 고정 소환 위치
-        [SerializeField] private float bossSpawnDistance = 5.0f; // 보스 소환 거리 (고정 좌표 미사용 시)
+        [SerializeField] private Vector3 bossFixedSpawnPos = new Vector3(385f, 17f, 400f); // 보스 고정 소환 위치
+        [SerializeField] private float bossSpawnDistance = 15.0f; // 보스 소환 거리 (고정 좌표 미사용 시)
         
         private int _currentWaveIndex = 0;
         private float _waveTimer;
@@ -224,9 +224,13 @@ namespace ProjectCap.Core
 
             GameObject enemyGo = PoolManager.Instance.Get(data.prefab, spawnPos, Quaternion.identity);
             
+            // 보스의 경우 에이전트 간섭 방지를 위해 위치 재설정
             if (isBoss)
             {
-                Debug.Log($"[EnemySpawner] 보스 최종 소환 위치: {spawnPos} (플레이어 위치: {playerPos})");
+                UnityEngine.AI.NavMeshAgent agent = enemyGo.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                if (agent != null) agent.enabled = false;
+                enemyGo.transform.position = spawnPos;
+                Debug.Log($"[EnemySpawner] 보스 최종 소환 위치 강제 설정: {spawnPos}");
             }
             
             EnemyBase enemyBase = enemyGo.GetComponent<EnemyBase>();
