@@ -47,6 +47,16 @@ namespace ProjectCap.Actors.Enemy
         {
             _isIntroPlaying = true;
 
+            // [추가] 보스 등장 시 플레이어 조작 잠금
+            if (PlayerController.Instance != null)
+            {
+                PlayerController.Instance.SetInputLock(true);
+            }
+            if (TestPlayerMovement.Instance != null)
+            {
+                TestPlayerMovement.Instance.SetInputLock(true);
+            }
+
             // 1. 소환된 위치에서 지면 높이 최종 보정
             Vector3 spawnedPos = transform.position;
             float groundY = spawnedPos.y;
@@ -77,8 +87,18 @@ namespace ProjectCap.Actors.Enemy
                 Debug.Log($"[Boss] 등장! 포효를 시작합니다.");
             }
 
-            // 5. 포효 시간 동안 대기
+            // 5. 포효 시간 동안 대기 (이 시간 동안 플레이어 조작은 여전히 잠금 상태)
             yield return new WaitForSeconds(roarDuration);
+
+            // [수정] 포효가 완전히 끝난 시점에 플레이어 조작 잠금 해제
+            if (PlayerController.Instance != null)
+            {
+                PlayerController.Instance.SetInputLock(false);
+            }
+            if (TestPlayerMovement.Instance != null)
+            {
+                TestPlayerMovement.Instance.SetInputLock(false);
+            }
 
             _isIntroPlaying = false;
 

@@ -58,8 +58,9 @@ namespace ProjectCap.Actors
         private float _verticalVelocity;
 
         private float _nextFireTime = 0f;
+        private bool _isInputLocked = false; // [추가] 조작 잠금 상태
 
-        [Header("전투 스탯")]
+        [Header("전리품 스탯")]
         public float playerDamage = 30f; // 기본 데미지
 
         [Header("레벨 시스템")]
@@ -101,6 +102,8 @@ namespace ProjectCap.Actors
 
         private void Update()
         {
+            if (_isInputLocked) return;
+
             float h = Input.GetAxis("Horizontal");
             float v = Input.GetAxis("Vertical");
 
@@ -109,6 +112,17 @@ namespace ProjectCap.Actors
             HandleStamina(h, v);
             HandleMouseInput();
             UpdateUI(); // 매 프레임마다 UI 갱신
+        }
+
+        public void SetInputLock(bool isLocked)
+        {
+            _isInputLocked = isLocked;
+            
+            // 입력이 잠길 때 강제로 멈추는 처리
+            if (isLocked)
+            {
+                if (_animator != null) _animator.SetFloat("Speed", 0f);
+            }
         }
 
         private void HandleLook()
@@ -408,6 +422,8 @@ namespace ProjectCap.Actors
 
         private void OnGUI()
         {
+            if (_isInputLocked) return;
+
             // 별도의 UI Canvas 설정 없이 화면 정중앙에 즉시 십자선(에임)을 그립니다.
             float size = 16f;
             float thickness = 2f;

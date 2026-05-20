@@ -135,10 +135,18 @@ namespace ProjectCap.Core
             {
                 // 플레이어 텔레포트
                 TestPlayerMovement.Instance.Teleport(bossTeleportPos, Quaternion.Euler(bossTeleportRot));
-                Debug.Log("[EnemySpawner] 플레이어를 보스 구역으로 이동시켰습니다. 4초 후 보스가 소환됩니다.");
+                
+                // [추가] 텔레포트 즉시 조작 잠금
+                TestPlayerMovement.Instance.SetInputLock(true);
+                if (PlayerController.Instance != null)
+                {
+                    PlayerController.Instance.SetInputLock(true);
+                }
+
+                Debug.Log("[EnemySpawner] 플레이어를 보스 구역으로 이동시키고 조작을 잠갔습니다. 4초 후 보스가 소환됩니다.");
             }
 
-            // 4초 대기
+            // 4초 대기 (이 시간 동안 플레이어는 멈춰있음)
             yield return new WaitForSeconds(4f);
 
             _isBossTransitioning = false;

@@ -92,6 +92,7 @@ namespace ProjectCap.Actors
         private float _bobTimer;
 
         private Vector3 _originalCameraLocalPos;
+        private bool _isInputLocked = false; // [추가] 조작 잠금 상태
 
         private void Awake()
         {
@@ -135,14 +136,77 @@ namespace ProjectCap.Actors
 
         private void Update()
         {
-            HandleRotation();
-            HandleMovement();
-            HandleStamina();
-            HandleAttack();
-            HandleFPSRecoil();
+            // 입력 잠금 시에는 조작 관련 함수만 건너뜁니다.
+            if (!_isInputLocked)
+            {
+                HandleRotation();
+                HandleMovementInputs(); // 입력 처리용으로 분리된 함수 호출
+                HandleStamina();
+                HandleAttack();
+            }
+            else
+            {
+                // 잠긴 상태에서도 중력은 계속 적용되어야 땅에 박히지 않습니다.
+                ApplyGravityOnly();
+            }
 
+            HandleFPSRecoil();
             UpdateUI();
         }
+
+        private void HandleMovementInputs()
+        {
+            float x = Input.GetAxis("Horizontal");
+            float z = Input.GetAxis("Vertical");
+            ExecuteMovement(x, z);
+        }
+
+        private void ApplyGravityOnly()
+        {
+            ExecuteMovement(0, 0); // 입력 값 0으로 물리만 처리
+        }
+
+        private void ExecuteMovement(float x, float z)
+        {
+            Vector3 move = transform.right * x + transform.forward * z;
+            bool isMoving = move.sqrMagnitude > 0f;
+
+            if (isMoving) move.Normalize();
+
+            bool isSprinting = !_isInputLocked && Input.GetKey(KeyCode.LeftShift) && !_isExhausted && _currentStamina > 0f && isMoving;
+            float currentSpeed = isSprinting ? sprintSpeed : moveSpeed;
+            if (_isExhausted) currentSpeed *= exhaustedSpeedMultiplier;
+
+            if (_characterController != null)
+            {
+                if (_characterController.isGrounded && _verticalVelocity < 0) _verticalVelocity = -2f;
+                if (!_isInputLocked && Input.GetKeyDown(KeyCode.Space) && _characterController.isGrounded)
+                {
+                    _verticalVelocity = Mathf.Sqrt(jumpForce * -2f * gravity);
+                }
+
+                _verticalVelocity += gravity * Time.deltaTime;
+                Vector3 velocity = move * currentSpeed;
+                velocity.y = _verticalVelocity;
+                _characterController.Move(velocity * Time.deltaTime);
+            }
+
+            HandleHeadbob(isMoving, isSprinting);
+            UpdateAnimation(isMoving, isSprinting);
+        }
+
+        public void SetInputLock(bool isLocked)
+        {
+            _isInputLocked = isLocked;
+            Debug.Log($"[Player] 입력 잠금 상태 변경: {isLocked}");
+
+            if (isLocked)
+            {
+                if (_animator != null) _animator.SetFloat("Speed", 0f);
+            }
+        }
+
+        private void HandleMovement() { } // 기존 함수 대체용 (컴파일 에러 방지)
 
         // =========================
         // 회전 처리
@@ -176,7 +240,7 @@ namespace ProjectCap.Actors
         }
 
         // =========================
-        // 이동 처리
+        // 이동 (텔레포트)
         // =========================
         public void Teleport(Vector3 position, Quaternion rotation)
         {
@@ -193,77 +257,15 @@ namespace ProjectCap.Actors
                 transform.rotation = rotation;
             }
 
-            // 시점 초기화
-            _xRotation = 0f;
+            // 시점 초기화 (보스를 더 잘 볼 수 있도록 약간 위를 바라보게 설정)
+            _xRotation = -15f; 
             if (cameraTransform != null)
             {
-                cameraTransform.localRotation = Quaternion.identity;
+                cameraTransform.localRotation = Quaternion.Euler(_xRotation, 0f, 0f);
             }
             
-            _verticalVelocity = 0f; // 낙하 속도 초기화
-            Debug.Log($"[Player] 텔레포트 완료: {position}");
-        }
-
-        private void HandleMovement()
-        {
-            float x = Input.GetAxis("Horizontal");
-            float z = Input.GetAxis("Vertical");
-
-            Vector3 move =
-                transform.right * x +
-                transform.forward * z;
-
-            bool isMoving = move.sqrMagnitude > 0f;
-
-            if (isMoving)
-            {
-                move.Normalize();
-            }
-
-            bool isSprinting =
-                Input.GetKey(KeyCode.LeftShift) &&
-                !_isExhausted &&
-                _currentStamina > 0f &&
-                isMoving;
-
-            float currentSpeed = moveSpeed;
-
-            if (_isExhausted)
-            {
-                currentSpeed *= exhaustedSpeedMultiplier;
-            }
-            else if (isSprinting)
-            {
-                currentSpeed = sprintSpeed;
-            }
-
-            if (_characterController != null)
-            {
-                if (_characterController.isGrounded &&
-                    _verticalVelocity < 0)
-                {
-                    _verticalVelocity = -2f;
-                }
-
-                if (Input.GetKeyDown(KeyCode.Space) &&
-                    _characterController.isGrounded)
-                {
-                    _verticalVelocity =
-                        Mathf.Sqrt(jumpForce * -2f * gravity);
-                }
-
-                _verticalVelocity += gravity * Time.deltaTime;
-
-                Vector3 velocity = move * currentSpeed;
-                velocity.y = _verticalVelocity;
-
-                _characterController.Move(
-                    velocity * Time.deltaTime
-                );
-            }
-
-            HandleHeadbob(isMoving, isSprinting);
-            UpdateAnimation(isMoving, isSprinting);
+            _verticalVelocity = 0f;
+            Debug.Log($"[Player] 텔레포트 완료 및 시야각 상향 조절 (-15도)");
         }
 
         // =========================
@@ -579,6 +581,8 @@ namespace ProjectCap.Actors
         // =========================
         private void OnGUI()
         {
+            if (_isInputLocked) return;
+
             float size = 16f;
             float thickness = 2f;
 
