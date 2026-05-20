@@ -21,6 +21,8 @@ namespace ProjectCap.Actors.Enemy
         public float CurrentHealth => _currentHealth;
         public float HealthRatio => _maxHealth > 0 ? _currentHealth / _maxHealth : 0;
 
+        public event System.Action<float, float> OnHealthChanged;
+
         private void Awake()
         {
             _owner = GetComponent<EnemyBase>();
@@ -37,6 +39,7 @@ namespace ProjectCap.Actors.Enemy
             if (_currentHealth <= 0) return;
 
             _currentHealth -= amount;
+            OnHealthChanged?.Invoke(_currentHealth, _maxHealth);
 
             // 넉백 적용: 플레이어 반대 방향으로 밀려남
             if (_owner != null && TestPlayerMovement.Instance != null && _owner.EnemyData != null)

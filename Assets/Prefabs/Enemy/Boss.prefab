@@ -200,7 +200,7 @@ MonoBehaviour:
   currentState: 0
   animator: {fileID: 2859618915013389925}
   expGemPrefab: {fileID: 2751123977717108225, guid: 478d5fb6c6a85794baeb12a80ad19bea, type: 3}
-  expGemOffset: {x: 0, y: 1, z: 0}
+  expGemOffset: {x: 0, y: -1, z: 0}
   dissolvePropertyName: _DissolveAmount
   dissolveDuration: 5
   dropHeight: 20

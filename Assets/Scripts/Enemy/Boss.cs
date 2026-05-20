@@ -6,6 +6,7 @@
 using UnityEngine;
 using System.Collections;
 using ProjectCap.Actors;
+using ProjectCap.UI;
 
 namespace ProjectCap.Actors.Enemy
 {
@@ -32,6 +33,12 @@ namespace ProjectCap.Actors.Enemy
         {
             base.Initialize(healthMultiplier, speedMultiplier, expMultiplier, damageMultiplier);
             
+            // [UI 연출 시작] 보스 체력바 표시
+            if (BossUIController.Instance != null && health != null && enemyData != null)
+            {
+                BossUIController.Instance.Show(health, enemyData.enemyName);
+            }
+
             // 낙하 연출은 생략하고, 포효 시퀀스 코루틴 시작
             StartCoroutine(BossSkyDropSequence());
         }
@@ -216,6 +223,13 @@ namespace ProjectCap.Actors.Enemy
         public override void OnDeath()
         {
             if (animator != null) animator.SetTrigger("Die");
+
+            // [UI 연출 종료] 보스 체력바 숨기기
+            if (BossUIController.Instance != null)
+            {
+                BossUIController.Instance.Hide();
+            }
+
             base.OnDeath();
         }
     }
