@@ -24,6 +24,7 @@ namespace ProjectCap.Actors.Enemy
         [SerializeField] private float _gravity = -9.81f;
         [SerializeField] private float _groundCheckDistance = 0.2f;
         [SerializeField] private float _yOffset = 1.0f; // 중심점에서 발바닥까지의 거리
+        public float YOffset { get { return _yOffset; } set { _yOffset = value; } }
         [SerializeField] private LayerMask _groundLayer;
         private float _verticalVelocity;
         private bool _isGrounded;

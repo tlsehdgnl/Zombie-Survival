@@ -34,7 +34,7 @@ namespace ProjectCap.Actors
         protected EnemyHealth health;
         [SerializeField] protected Animator animator;
 
-        private float _lastAttackTime;
+        protected float _lastAttackTime;
         private float _currentExpMultiplier = 1.0f; 
         protected float currentDamageMultiplier = 1.0f; 
 
@@ -195,7 +195,7 @@ namespace ProjectCap.Actors
             {
                 var stateInfo = animator.GetCurrentAnimatorStateInfo(0);
 
-                // 애니메이터가 실제로 공격 동작을 수행 중일 때만 이동을 멈춤
+                // 1. 공격 중일 때 이동 차단
                 if (stateInfo.IsTag("Attack") || 
                     stateInfo.IsName("Attack") || 
                     stateInfo.IsName("AttackState") ||
@@ -204,8 +204,20 @@ namespace ProjectCap.Actors
                     movement.ApplyGravityOnly(deltaTime);
                     return;
                 }
+
+                // 2. [추가] Idle 상태이거나 Walk로 넘어가는 전환 중일 때 이동 차단
+                // "Idle"이라는 이름이 포함된 모든 상태에서 이동을 막습니다.
+                if (stateInfo.IsName("Idle") || 
+                    stateInfo.IsName("Idle_Normal") || 
+                    stateInfo.IsName("Idle_Combat") || 
+                    stateInfo.IsName("Intro_Idle"))
+                {
+                    movement.ApplyGravityOnly(deltaTime);
+                    return;
+                }
             }
 
+            // 위 조건들을 모두 통과해야(즉, 실제로 걷는 애니메이션 상태여야) 이동을 시작함
             movement.OnUpdate(deltaTime);
 
             float distanceToPlayer =
@@ -240,18 +252,27 @@ namespace ProjectCap.Actors
                 }
             }
 
+            // 공격 애니메이션은 끝났지만 쿨타임이 아직 남아있는 경우 (대기/Idle 상태)
+            if (!isActuallyAttacking && Time.time < _lastAttackTime + enemyData.attackCooldown)
+            {
+                // 제자리에 멈춰서 대기하도록 물리적 이동을 막고 함수 종료
+                if (movement != null) movement.ApplyGravityOnly(deltaTime);
+                return;
+            }
+
             float distanceToPlayer =
                 Vector3.Distance(
                     transform.position,
                     TestPlayerMovement.Instance.transform.position);
 
-            // 공격 중이 아니면서 사거리를 벗어났다면 즉시 추적
+            // 공격 중이 아니면서 사거리를 벗어났다면 즉시 추적 (쿨타임도 끝난 상태)
             if (!isActuallyAttacking && distanceToPlayer > enemyData.attackRange * 1.1f)
             {
                 ChangeState(EnemyState.Chasing);
                 return;
             }
 
+            // 공격 중이 아니고 사거리 안에 있으며 쿨타임도 끝났을 때 다시 공격
             if (!isActuallyAttacking && Time.time >= _lastAttackTime + enemyData.attackCooldown)
             {
                 Attack();

@@ -46537,11 +46537,11 @@ MonoBehaviour:
   triggerDistance: 100
   showGizmos: 0
   bossWaveIndex: 4
-  bossTeleportPos: {x: 367.08, y: 16.45177, z: 454.58}
+  bossTeleportPos: {x: 365.49, y: 16.45177, z: 476.36}
   bossTeleportRot: {x: 0, y: 0, z: 0}
   useBossFixedSpawnPos: 0
   bossFixedSpawnPos: {x: 367.08, y: 19.32, z: 524.8}
-  bossSpawnDistance: 30
+  bossSpawnDistance: 15
 --- !u!4 &405582590
 Transform:
   m_ObjectHideFlags: 0
@@ -157691,7 +157691,7 @@ MonoBehaviour:
   recoilReturnSpeed: 10
   recoilSnappiness: 18
   recoilYRandom: 0.8
-  playerDamage: 10000000
+  playerDamage: 100
 --- !u!136 &1383901620
 CapsuleCollider:
   m_ObjectHideFlags: 0

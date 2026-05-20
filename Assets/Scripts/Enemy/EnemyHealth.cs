@@ -17,6 +17,10 @@ namespace ProjectCap.Actors.Enemy
         private float _currentHealth;
         private EnemyBase _owner;
 
+        public float MaxHealth => _maxHealth;
+        public float CurrentHealth => _currentHealth;
+        public float HealthRatio => _maxHealth > 0 ? _currentHealth / _maxHealth : 0;
+
         private void Awake()
         {
             _owner = GetComponent<EnemyBase>();

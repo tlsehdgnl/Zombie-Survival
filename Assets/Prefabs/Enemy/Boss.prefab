@@ -202,8 +202,14 @@ MonoBehaviour:
   expGemPrefab: {fileID: 2751123977717108225, guid: 478d5fb6c6a85794baeb12a80ad19bea, type: 3}
   expGemOffset: {x: 0, y: 1, z: 0}
   dissolvePropertyName: _DissolveAmount
-  dissolveDuration: 1
+  dissolveDuration: 5
   dropHeight: 20
+  introIdleDuration: 2
   roarDuration: 6
   dropDuration: 2
   groundOffset: 3
+  leapRangeMin: 10
+  leapRangeMax: 25
+  leapDuration: 2.22
+  leapHeight: 7
+  leapCooldown: 30

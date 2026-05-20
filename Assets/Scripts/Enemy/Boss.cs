@@ -13,10 +13,20 @@ namespace ProjectCap.Actors.Enemy
     {
         [Header("Intro Settings")]
         [SerializeField] private float dropHeight = 20.0f; // 얼마나 높은 곳에서 떨어질지
+        [SerializeField] private float introIdleDuration = 2.0f; // 포효 전 대기 시간 (Intro_Idle 상태 유지)
         [SerializeField] private float roarDuration = 2.5f;
         [SerializeField] private float dropDuration = 1.0f; // 추락 시간 (원래 속도로 원복)
         [SerializeField] private float groundOffset = 3.0f; // EnemyMovement의 _yOffset(3.0)과 일치시킴
+        [Header("Combat Settings")]
+        [SerializeField] private float leapRangeMin = 10.0f;
+        [SerializeField] private float leapRangeMax = 25.0f;
+        [SerializeField] private float leapDuration = 0.8f; // 도약에 걸리는 시간
+        [SerializeField] private float leapHeight = 5.0f; // 도약할 때의 최대 높이 (포물선)
+        [SerializeField] private float leapCooldown = 10.0f; // 점프 공격 전용 쿨타임
+
         private bool _isIntroPlaying = true;
+        private bool _isLeaping = false;
+        private float _lastLeapTime = -100f; // 초기화 (처음에는 바로 쓸 수 있게)
 
         public override void Initialize(float healthMultiplier = 1, float speedMultiplier = 1, float expMultiplier = 1, float damageMultiplier = 1)
         {
@@ -50,14 +60,17 @@ namespace ProjectCap.Actors.Enemy
                 }
             }
 
-            // 3. 포효 애니메이션 실행
+            // 3. 포효 전 대기 (Intro_Idle 상태 유지)
+            yield return new WaitForSeconds(introIdleDuration);
+
+            // 4. 포효 애니메이션 실행
             if (animator != null)
             {
                 animator.SetTrigger("Roar");
                 Debug.Log($"[Boss] 등장! 포효를 시작합니다.");
             }
 
-            // 4. 포효 시간 동안 대기
+            // 5. 포효 시간 동안 대기
             yield return new WaitForSeconds(roarDuration);
 
             _isIntroPlaying = false;
@@ -73,27 +86,129 @@ namespace ProjectCap.Actors.Enemy
 
         public override void OnUpdate(float deltaTime)
         {
-            if (_isIntroPlaying) return;
+            if (_isIntroPlaying || _isLeaping) return;
             base.OnUpdate(deltaTime);
+        }
+
+        protected override void UpdateChasing(float deltaTime)
+        {
+            if (_isIntroPlaying || _isLeaping) return;
+
+            if (TestPlayerMovement.Instance == null) return;
+
+            float distance = Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position);
+
+            // 점프 공격 조건: 체력 50% 이하 + 거리 10m~25m 사이 + 공격 쿨타임 완료 + 점프 전용 쿨타임 완료
+            if (health != null && health.HealthRatio <= 0.5f && 
+                distance >= leapRangeMin && distance <= leapRangeMax && 
+                Time.time >= _lastAttackTime + enemyData.attackCooldown &&
+                Time.time >= _lastLeapTime + leapCooldown)
+            {
+                StartCoroutine(JumpLeapSequence());
+                return;
+            }
+
+            base.UpdateChasing(deltaTime);
+        }
+
+        private IEnumerator JumpLeapSequence()
+        {
+            if (TestPlayerMovement.Instance == null || animator == null) yield break;
+
+            _isLeaping = true;
+            _lastLeapTime = Time.time; // 점프 공격 전용 쿨타임 기록
+            _lastAttackTime = Time.time;
+
+            // 1. 도약 방향 설정 및 애니메이션 트리거
+            Vector3 targetPos = TestPlayerMovement.Instance.transform.position;
+            Vector3 startPos = transform.position;
+            
+            // 플레이어를 바라보게 회전
+            Vector3 lookDir = targetPos - startPos;
+            lookDir.y = 0;
+            if (lookDir != Vector3.zero) transform.rotation = Quaternion.LookRotation(lookDir);
+
+            animator.SetTrigger("Attack_Jump");
+            
+            // 2. 애니메이션 상 점프 시작 시점(0.14초)까지 대기
+            yield return new WaitForSeconds(0.14f);
+
+            // 3. 실제 도약 이동 (0.14초 ~ 1.22초 사이 이동, 약 1.08초 지속)
+            float moveDuration = 1.08f; 
+            float elapsed = 0f;
+            
+            // 도약 시작 시점의 플레이어 위치를 고정 (중간에 추적하지 않으므로 피할 수 있음)
+            Vector3 playerPosAtLeap = TestPlayerMovement.Instance.transform.position;
+            
+            // 플레이어와 완전히 겹치지 않도록 앞쪽에 착지 목표 설정 (보스 덩치를 고려해 약 4m 앞)
+            Vector3 dirToPlayer = playerPosAtLeap - startPos;
+            dirToPlayer.y = 0;
+            float distanceToPlayer = dirToPlayer.magnitude;
+            dirToPlayer.Normalize();
+
+            float stopOffset = 4.0f; // 겹침 방지 거리
+            Vector3 leapTarget = startPos;
+            if (distanceToPlayer > stopOffset)
+            {
+                leapTarget = playerPosAtLeap - (dirToPlayer * stopOffset);
+            }
+            else
+            {
+                leapTarget = playerPosAtLeap; // 거리가 너무 짧으면 그냥 해당 위치로
+            }
+
+            while (elapsed < moveDuration)
+            {
+                elapsed += Time.deltaTime;
+                float t = elapsed / moveDuration;
+                
+                // 가속도가 붙는 커브 느낌
+                float moveT = Mathf.SmoothStep(0, 1, t);
+                
+                Vector3 currentPos = Vector3.Lerp(startPos, leapTarget, moveT);
+                
+                // 포물선 높이 계산 (Sin 함수 사용: 0 -> 1 -> 0)
+                float arcHeight = Mathf.Sin(t * Mathf.PI) * leapHeight;
+                
+                // 지면 높이 보정 유지 + 포물선 높이 추가
+                if (Physics.Raycast(currentPos + Vector3.up * 5f, Vector3.down, out RaycastHit hit, 10f, LayerMask.GetMask("Default", "Ground")))
+                {
+                    currentPos.y = hit.point.y + groundOffset + arcHeight;
+                }
+                else
+                {
+                    currentPos.y += arcHeight;
+                }
+
+                transform.position = currentPos;
+                yield return null;
+            }
+
+            // 4. 착지 후 데미지 처리 (1.22초 시점)
+            if (Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position) <= 12.0f)
+            {
+                TestPlayerMovement.Instance.TakeDamage(enemyData.attackDamage * currentDamageMultiplier);
+            }
+
+            // 5. 전체 애니메이션 시간 마무리 및 추가 대기 시간 (총 2.0초 동안 숨 고르기)
+            yield return new WaitForSeconds(2.0f);
+
+            // 6. 모든 동작이 완전히 끝난 시점에 쿨타임을 갱신하여 즉각적인 다음 공격 방지
+            _lastAttackTime = Time.time;
+
+            _isLeaping = false;
         }
 
         protected override void Attack()
         {
             if (TestPlayerMovement.Instance == null || animator == null) return;
 
-            float distance = Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position);
+            // 이미 도약 중이면 중복 실행 방지
+            if (_isLeaping) return;
 
-            // 모델 크기(6배)를 고려하여 공격 패턴 거리 조정
-            // 근접 공격 범위를 10f 정도로 넓게 잡음
-            if (distance > 10.0f)
-            {
-                animator.SetTrigger("Attack_Jump");
-            }
-            else
-            {
-                if (Random.value < 0.3f) animator.SetTrigger("Attack_Charge");
-                else animator.SetTrigger("Attack_Quick");
-            }
+            // 근접 상태에서의 공격 패턴
+            if (Random.value < 0.3f) animator.SetTrigger("Attack_Charge");
+            else animator.SetTrigger("Attack_Quick");
 
             TestPlayerMovement.Instance.TakeDamage(enemyData.attackDamage * currentDamageMultiplier);
         }
