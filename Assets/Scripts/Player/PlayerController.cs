@@ -212,6 +212,11 @@ namespace ProjectCap.Actors
                     animSpeed = isSprinting ? 2f : 1f;
                 }
                 _animator.SetFloat("Speed", animSpeed);
+                _animator.SetFloat("X", h);
+                _animator.SetFloat("Y", v);
+
+                // [디버그] 값이 잘 넘어가고 있는지, 대상 애니메이터가 올바른지 확인합니다. (확인 후 삭제하세요)
+                Debug.Log($"[PlayerController] 애니메이터 대상: {_animator.gameObject.name} | X값: {h:F2} | Y값: {v:F2}");
             }
         }
 
