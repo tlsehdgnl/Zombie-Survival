@@ -42,12 +42,12 @@ namespace ProjectCap.Actors.Enemy
             OnHealthChanged?.Invoke(_currentHealth, _maxHealth);
 
             // 넉백 적용: 플레이어 반대 방향으로 밀려남
-            if (_owner != null && TestPlayerMovement.Instance != null && _owner.EnemyData != null)
+            if (_owner != null && PlayerController.Instance != null && _owner.EnemyData != null)
             {
                 float resistance = _owner.EnemyData.knockbackResistance;
                 if (resistance < 1.0f)
                 {
-                    Vector3 knockbackDir = (transform.position - TestPlayerMovement.Instance.transform.position).normalized;
+                    Vector3 knockbackDir = (transform.position - PlayerController.Instance.transform.position).normalized;
                     knockbackDir.y = 0;
                     
                     float finalForce = 5f * (1.0f - resistance);

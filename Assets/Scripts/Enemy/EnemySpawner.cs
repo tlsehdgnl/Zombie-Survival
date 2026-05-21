@@ -88,7 +88,7 @@ namespace ProjectCap.Core
         {
             if (!_isRegistered) return;
             if (_isBossTransitioning) return; // 보스 전환 중에는 업데이트 중지
-            if (TestPlayerMovement.Instance == null) return;
+            if (PlayerController.Instance == null) return;
 
             if (CurrentWave == null) return;
 
@@ -131,17 +131,13 @@ namespace ProjectCap.Core
             _isBossTransitioning = true;
             Debug.Log("[EnemySpawner] 보스 웨이브 전환 시작...");
 
-            if (TestPlayerMovement.Instance != null)
+            if (PlayerController.Instance != null)
             {
                 // 플레이어 텔레포트
-                TestPlayerMovement.Instance.Teleport(bossTeleportPos, Quaternion.Euler(bossTeleportRot));
+                PlayerController.Instance.Teleport(bossTeleportPos, Quaternion.Euler(bossTeleportRot));
                 
                 // [추가] 텔레포트 즉시 조작 잠금
-                TestPlayerMovement.Instance.SetInputLock(true);
-                if (PlayerController.Instance != null)
-                {
-                    PlayerController.Instance.SetInputLock(true);
-                }
+                PlayerController.Instance.SetInputLock(true);
 
                 Debug.Log("[EnemySpawner] 플레이어를 보스 구역으로 이동시키고 조작을 잠갔습니다. 4초 후 보스가 소환됩니다.");
             }
@@ -169,12 +165,12 @@ namespace ProjectCap.Core
         private void SpawnEnemy()
         {
             if (CurrentWave == null || CurrentWave.spawnableEnemies == null || CurrentWave.spawnableEnemies.Count == 0) return;
-            if (TestPlayerMovement.Instance == null) return;
+            if (PlayerController.Instance == null) return;
 
             EnemyData data = SelectRandomEnemy(CurrentWave.spawnableEnemies);
             if (data == null || data.prefab == null) return;
 
-            Vector3 playerPos = TestPlayerMovement.Instance.transform.position;
+            Vector3 playerPos = PlayerController.Instance.transform.position;
             Vector3 spawnPos = Vector3.zero;
             float baseHeight = playerPos.y;
 
@@ -192,7 +188,7 @@ namespace ProjectCap.Core
                 }
                 else
                 {
-                    Vector3 playerForward = TestPlayerMovement.Instance.transform.forward;
+                    Vector3 playerForward = PlayerController.Instance.transform.forward;
                     playerForward.y = 0;
                     spawnPos = playerPos + (playerForward.normalized * bossSpawnDistance);
                     spawnPos.y = baseHeight;

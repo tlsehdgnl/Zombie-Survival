@@ -52,10 +52,6 @@ namespace ProjectCap.Actors.Enemy
             {
                 PlayerController.Instance.SetInputLock(true);
             }
-            if (TestPlayerMovement.Instance != null)
-            {
-                TestPlayerMovement.Instance.SetInputLock(true);
-            }
 
             // 1. 소환된 위치에서 지면 높이 최종 보정
             Vector3 spawnedPos = transform.position;
@@ -67,9 +63,9 @@ namespace ProjectCap.Actors.Enemy
             transform.position = new Vector3(spawnedPos.x, groundY + groundOffset, spawnedPos.z);
 
             // 2. 즉시 플레이어를 바라보게 함
-            if (TestPlayerMovement.Instance != null)
+            if (PlayerController.Instance != null)
             {
-                Vector3 lookDir = TestPlayerMovement.Instance.transform.position - transform.position;
+                Vector3 lookDir = PlayerController.Instance.transform.position - transform.position;
                 lookDir.y = 0; 
                 if (lookDir != Vector3.zero)
                 {
@@ -95,10 +91,6 @@ namespace ProjectCap.Actors.Enemy
             {
                 PlayerController.Instance.SetInputLock(false);
             }
-            if (TestPlayerMovement.Instance != null)
-            {
-                TestPlayerMovement.Instance.SetInputLock(false);
-            }
 
             _isIntroPlaying = false;
 
@@ -121,9 +113,9 @@ namespace ProjectCap.Actors.Enemy
         {
             if (_isIntroPlaying || _isLeaping) return;
 
-            if (TestPlayerMovement.Instance == null) return;
+            if (PlayerController.Instance == null) return;
 
-            float distance = Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position);
+            float distance = Vector3.Distance(transform.position, PlayerController.Instance.transform.position);
 
             // 점프 공격 조건: 체력 50% 이하 + 거리 10m~25m 사이 + 공격 쿨타임 완료 + 점프 전용 쿨타임 완료
             if (health != null && health.HealthRatio <= 0.5f && 
@@ -140,14 +132,14 @@ namespace ProjectCap.Actors.Enemy
 
         private IEnumerator JumpLeapSequence()
         {
-            if (TestPlayerMovement.Instance == null || animator == null) yield break;
+            if (PlayerController.Instance == null || animator == null) yield break;
 
             _isLeaping = true;
             _lastLeapTime = Time.time; // 점프 공격 전용 쿨타임 기록
             _lastAttackTime = Time.time;
 
             // 1. 도약 방향 설정 및 애니메이션 트리거
-            Vector3 targetPos = TestPlayerMovement.Instance.transform.position;
+            Vector3 targetPos = PlayerController.Instance.transform.position;
             Vector3 startPos = transform.position;
             
             // 플레이어를 바라보게 회전
@@ -165,7 +157,7 @@ namespace ProjectCap.Actors.Enemy
             float elapsed = 0f;
             
             // 도약 시작 시점의 플레이어 위치를 고정 (중간에 추적하지 않으므로 피할 수 있음)
-            Vector3 playerPosAtLeap = TestPlayerMovement.Instance.transform.position;
+            Vector3 playerPosAtLeap = PlayerController.Instance.transform.position;
             
             // 플레이어와 완전히 겹치지 않도록 앞쪽에 착지 목표 설정 (보스 덩치를 고려해 약 4m 앞)
             Vector3 dirToPlayer = playerPosAtLeap - startPos;
@@ -212,9 +204,9 @@ namespace ProjectCap.Actors.Enemy
             }
 
             // 4. 착지 후 데미지 처리 (1.22초 시점)
-            if (Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position) <= 12.0f)
+            if (Vector3.Distance(transform.position, PlayerController.Instance.transform.position) <= 12.0f)
             {
-                TestPlayerMovement.Instance.TakeDamage(enemyData.attackDamage * currentDamageMultiplier);
+                PlayerController.Instance.TakeDamage(enemyData.attackDamage * currentDamageMultiplier);
             }
 
             // 5. 전체 애니메이션 시간 마무리 및 추가 대기 시간 (총 2.0초 동안 숨 고르기)
@@ -228,7 +220,7 @@ namespace ProjectCap.Actors.Enemy
 
         protected override void Attack()
         {
-            if (TestPlayerMovement.Instance == null || animator == null) return;
+            if (PlayerController.Instance == null || animator == null) return;
 
             // 이미 도약 중이면 중복 실행 방지
             if (_isLeaping) return;
@@ -237,7 +229,7 @@ namespace ProjectCap.Actors.Enemy
             if (Random.value < 0.3f) animator.SetTrigger("Attack_Charge");
             else animator.SetTrigger("Attack_Quick");
 
-            TestPlayerMovement.Instance.TakeDamage(enemyData.attackDamage * currentDamageMultiplier);
+            PlayerController.Instance.TakeDamage(enemyData.attackDamage * currentDamageMultiplier);
         }
 
         public override void OnDeath()

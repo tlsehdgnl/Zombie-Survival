@@ -29,8 +29,8 @@ namespace ProjectCap.Actors.Enemy
 
         protected override void UpdateChasing(float deltaTime)
         {
-            if (movement == null || TestPlayerMovement.Instance == null) return;
-            float distanceToPlayer = Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position);
+            if (movement == null || PlayerController.Instance == null) return;
+            float distanceToPlayer = Vector3.Distance(transform.position, PlayerController.Instance.transform.position);
             if (distanceToPlayer <= enemyData.attackRange)
             {
                 ChangeState(EnemyState.Attacking);
@@ -41,15 +41,15 @@ namespace ProjectCap.Actors.Enemy
 
         protected override void UpdateAttacking(float deltaTime)
         {
-            if (TestPlayerMovement.Instance == null) return;
-            float distanceToPlayer = Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position);
+            if (PlayerController.Instance == null) return;
+            float distanceToPlayer = Vector3.Distance(transform.position, PlayerController.Instance.transform.position);
             if (distanceToPlayer > enemyData.attackRange)
             {
                 ChangeState(EnemyState.Chasing);
                 return;
             }
 
-            Vector3 targetDir = (TestPlayerMovement.Instance.transform.position - transform.position).normalized;
+            Vector3 targetDir = (PlayerController.Instance.transform.position - transform.position).normalized;
             targetDir.y = 0; 
             if (targetDir != Vector3.zero)
             {
@@ -70,10 +70,10 @@ namespace ProjectCap.Actors.Enemy
                 base.Attack();
                 return;
             }
-            if (TestPlayerMovement.Instance == null) return;
+            if (PlayerController.Instance == null) return;
 
             Vector3 spawnPos = projectileFirePoint != null ? projectileFirePoint.position : transform.position + Vector3.up * 1.5f;
-            Vector3 fireDir = (TestPlayerMovement.Instance.transform.position - spawnPos).normalized;
+            Vector3 fireDir = (PlayerController.Instance.transform.position - spawnPos).normalized;
 
             GameObject projGo = PoolManager.Instance.Get(_rangedData.projectilePrefab);
             projGo.transform.position = spawnPos;

@@ -76,9 +76,9 @@ namespace ProjectCap.Actors.Enemy
             if (other.CompareTag("Player"))
             {
                 // 플레이어에게 데미지 전달
-                if (TestPlayerMovement.Instance != null)
+                if (PlayerController.Instance != null)
                 {
-                    TestPlayerMovement.Instance.TakeDamage(_damage);
+                    PlayerController.Instance.TakeDamage(_damage);
                 }
                 Release();
             }
