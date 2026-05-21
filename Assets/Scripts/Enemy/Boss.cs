@@ -24,6 +24,8 @@ namespace ProjectCap.Actors.Enemy
         [SerializeField] private float leapDuration = 0.8f; // 도약에 걸리는 시간
         [SerializeField] private float leapHeight = 5.0f; // 도약할 때의 최대 높이 (포물선)
         [SerializeField] private float leapCooldown = 10.0f; // 점프 공격 전용 쿨타임
+        [Header("VFX Settings")]
+        [SerializeField] private GameObject landingEffectPrefab; // 착지 시 생성할 이펙트 프리팹 (먼지 등)
 
         private bool _isIntroPlaying = true;
         private bool _isLeaping = false;
@@ -160,8 +162,8 @@ namespace ProjectCap.Actors.Enemy
             // 2. 애니메이션 상 점프 시작 시점(0.14초)까지 대기
             yield return new WaitForSeconds(0.14f);
 
-            // 3. 실제 도약 이동 (0.14초 ~ 1.22초 사이 이동, 약 1.08초 지속)
-            float moveDuration = 1.08f; 
+            // 3. 실제 도약 이동 (0.14초 ~ 1.25초 사이 이동, 약 1.11초 지속)
+            float moveDuration = 1.11f; 
             float elapsed = 0f;
             
             // 도약 시작 시점의 플레이어 위치를 고정 (중간에 추적하지 않으므로 피할 수 있음)
@@ -211,7 +213,16 @@ namespace ProjectCap.Actors.Enemy
                 yield return null;
             }
 
-            // 4. 착지 후 데미지 처리 (1.22초 시점)
+            // 4. 착지 시점 연출 (이펙트 생성 및 데미지 처리)
+            if (landingEffectPrefab != null)
+            {
+                // [수정] 생성 위치를 발바닥에서 1.5f 위로 올림 (사용자 요청 반영)
+                Vector3 spawnPos = transform.position - new Vector3(0, groundOffset - 1.5f, 0);
+                GameObject effect = Instantiate(landingEffectPrefab, spawnPos, Quaternion.identity);
+                // 이펙트가 너무 오래 남지 않도록 5초 후 삭제 (사용자 요청 반영)
+                Destroy(effect, 5.0f);
+            }
+
             if (Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position) <= 12.0f)
             {
                 TestPlayerMovement.Instance.TakeDamage(enemyData.attackDamage * currentDamageMultiplier);

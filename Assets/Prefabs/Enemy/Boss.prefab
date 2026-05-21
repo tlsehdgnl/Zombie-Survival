@@ -212,4 +212,5 @@ MonoBehaviour:
   leapRangeMax: 25
   leapDuration: 2.22
   leapHeight: 7
-  leapCooldown: 30
+  leapCooldown: 10
+  landingEffectPrefab: {fileID: 4842581697734076224, guid: 67e71a608b57bf8469f889d66d806187, type: 3}
