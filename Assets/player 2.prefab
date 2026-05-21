@@ -1539,7 +1539,7 @@ Animator:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1802104572863965011}
   m_Enabled: 1
-  m_Avatar: {fileID: 9000000, guid: 0e55d5c42cc96404f872b45455603f8b, type: 3}
+  m_Avatar: {fileID: 9000000, guid: 08d38dae7914331478d7dea1900a9169, type: 3}
   m_Controller: {fileID: 9100000, guid: 035023331dbb59f40832fd4d54e4957e, type: 2}
   m_CullingMode: 1
   m_UpdateMode: 0
@@ -1547,12 +1547,7 @@ Animator:
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
-  m_WarningMessage: "\nBinding warning: Some generic clip(s) animate transforms that
-    are already bound by a Humanoid avatar. These transforms can only be changed
-    by Humanoid clips.\n\tTransform 'root'\n\tTransform 'pelvis'\n\tTransform 'ball_l'\n\tTransform
-    'spine_02'\n\tTransform 'thigh_l'\n\tTransform 'calf_l'\n\tTransform 'foot_l'\n\tTransform
-    'foot_r'\n\tTransform 'ball_r'\n\tTransform 'pelvis'\n\tand more ...\n\tFrom
-    animation clip 'Unreal Take'"
+  m_WarningMessage: 
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
