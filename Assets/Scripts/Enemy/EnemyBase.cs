@@ -142,7 +142,7 @@ namespace ProjectCap.Actors
             }
 #endif
 
-            if (TestPlayerMovement.Instance == null ||
+            if (PlayerController.Instance == null ||
                 enemyData == null ||
                 currentState == EnemyState.Dead)
                 return;
@@ -223,7 +223,7 @@ namespace ProjectCap.Actors
             float distanceToPlayer =
                 Vector3.Distance(
                     transform.position,
-                    TestPlayerMovement.Instance.transform.position);
+                    PlayerController.Instance.transform.position);
 
             if (distanceToPlayer <= enemyData.attackRange)
             {
@@ -263,7 +263,7 @@ namespace ProjectCap.Actors
             float distanceToPlayer =
                 Vector3.Distance(
                     transform.position,
-                    TestPlayerMovement.Instance.transform.position);
+                    PlayerController.Instance.transform.position);
 
             // 공격 중이 아니면서 사거리를 벗어났다면 즉시 추적 (쿨타임도 끝난 상태)
             if (!isActuallyAttacking && distanceToPlayer > enemyData.attackRange * 1.1f)
@@ -294,9 +294,9 @@ namespace ProjectCap.Actors
 
         protected virtual void Attack()
         {
-            if (TestPlayerMovement.Instance != null)
+            if (PlayerController.Instance != null)
             {
-                TestPlayerMovement.Instance.TakeDamage(
+                PlayerController.Instance.TakeDamage(
                     enemyData.attackDamage * currentDamageMultiplier);
 
                 if (animator != null)

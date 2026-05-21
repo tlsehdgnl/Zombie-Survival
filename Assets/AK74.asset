@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: AK74
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Weapons.WeaponData
   weaponName: AK74
-  weaponModelPrefab: {fileID: 100000, guid: 6f966b9a7c817ed49973b4a8762cbbdf, type: 3}
+  weaponModelPrefab: {fileID: 6803162058856141136, guid: 8feb1399780e99b448f2746641ffd634, type: 3}
   projectilePrefab: {fileID: 0}
+  weaponAnimType: 1
   damage: 10
   attackRange: 10
   attackInterval: 1

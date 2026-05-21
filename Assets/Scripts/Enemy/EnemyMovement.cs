@@ -113,7 +113,7 @@ namespace ProjectCap.Actors.Enemy
 
         public void OnUpdate(float deltaTime)
         {
-            if (TestPlayerMovement.Instance == null || _agent == null || !_agent.enabled) return;
+            if (PlayerController.Instance == null || _agent == null || !_agent.enabled) return;
 
             // NavMesh 기반 위치 보정 및 탈출 방지
             if (_agent.isOnNavMesh)
@@ -140,7 +140,7 @@ namespace ProjectCap.Actors.Enemy
             }
             else
             {
-                Vector3 playerPos = TestPlayerMovement.Instance.transform.position;
+                Vector3 playerPos = PlayerController.Instance.transform.position;
                 float stopDist = _attackRange * 0.85f;
 
                 Vector3 directionToEnemy = transform.position - playerPos;

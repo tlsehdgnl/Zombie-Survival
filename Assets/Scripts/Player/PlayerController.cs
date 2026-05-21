@@ -8,6 +8,7 @@
 
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 using ProjectCap.Utils;
 
 namespace ProjectCap.Actors
@@ -19,6 +20,10 @@ namespace ProjectCap.Actors
         [Header("이동 설정")]
         public float moveSpeed = 5f; // 기본 이동 속도
         public float sprintSpeedMultiplier = 1.5f; // 달리기 속도 배율
+
+        [Header("점프 설정")]
+        public float jumpForce = 5f;
+        public float gravity = -9.81f;
 
         [Header("체력 설정")]
         public float maxHealth = 100f;
@@ -42,6 +47,24 @@ namespace ProjectCap.Actors
         public Transform firePoint;
         public float fireRate = 1f; // 초당 1발
         public LayerMask aimLayerMask = ~0; // 에임 레이캐스트 충돌 마스크 (Player 레이어 제외 권장)
+
+        [Header("오디오 설정")]
+        public AudioSource gunAudioSource;
+        public AudioClip shootSound;
+
+        [Header("FPS 반동 설정")]
+        public Transform weaponHolder; // 무기가 흔들리는 효과를 줄 부모 객체
+        public float recoilKickback = 0.08f;
+        public float recoilRotation = 2.5f;
+        public float recoilReturnSpeed = 10f;
+        public float recoilSnappiness = 18f;
+        public float recoilYRandom = 0.8f;
+
+        private Vector3 _currentRotation;
+        private Vector3 _targetRotation;
+        private Vector3 _currentPosition;
+        private Vector3 _targetPosition;
+        private Vector3 _weaponOriginalPos;
 
         [Header("1인칭 시점 설정")]
         public Transform playerCamera; // 메인 카메라 할당
@@ -73,6 +96,10 @@ namespace ProjectCap.Actors
         public Slider hpSlider;
         public Slider spSlider;
         public Slider expSlider;
+        
+        [Header("체력 UI (TestPlayerMovement 연동형)")]
+        public Image hpFillImage;
+        public TMP_Text hpText;
 
         private Animator _animator;
 
@@ -85,6 +112,11 @@ namespace ProjectCap.Actors
             if (playerCamera != null)
             {
                 _originalCameraLocalPos = playerCamera.localPosition;
+            }
+            
+            if (weaponHolder != null)
+            {
+                _weaponOriginalPos = weaponHolder.localPosition;
             }
             
             // 1인칭이므로 마우스 커서를 숨기고 화면 중앙에 고정합니다.
@@ -102,15 +134,22 @@ namespace ProjectCap.Actors
 
         private void Update()
         {
-            if (_isInputLocked) return;
+            float h = 0f;
+            float v = 0f;
 
-            float h = Input.GetAxis("Horizontal");
-            float v = Input.GetAxis("Vertical");
+            // 조작이 잠기지 않았을 때만 마우스/키보드 입력을 받습니다.
+            if (!_isInputLocked)
+            {
+                h = Input.GetAxis("Horizontal");
+                v = Input.GetAxis("Vertical");
+                HandleLook();
+                HandleMouseInput();
+            }
 
-            HandleLook();
+            // 입력이 잠겨 있어도 중력(떨어짐), 스태미나 회복, 반동 복구, UI 갱신은 계속 실행되어야 합니다.
             HandleMovement(h, v);
             HandleStamina(h, v);
-            HandleMouseInput();
+            HandleFPSRecoil();
             UpdateUI(); // 매 프레임마다 UI 갱신
         }
 
@@ -121,7 +160,11 @@ namespace ProjectCap.Actors
             // 입력이 잠길 때 강제로 멈추는 처리
             if (isLocked)
             {
-                if (_animator != null) _animator.SetFloat("Speed", 0f);
+                if (_animator != null) 
+                {
+                    _animator.SetFloat("Speed", 0f);
+                    _animator.SetBool("IsFiring", false); // 마우스를 누른 채로 잠길 경우 발사 모션에 갇히는 버그 방지
+                }
             }
         }
 
@@ -138,7 +181,7 @@ namespace ProjectCap.Actors
             {
                 _cameraPitch -= mouseY;
                 _cameraPitch = Mathf.Clamp(_cameraPitch, -70f, 70f); // X축 회전을 최대 70도, 최소 -70도로 엄격하게 제한합니다.
-                playerCamera.localRotation = Quaternion.Euler(_cameraPitch, 0f, 0f); // 좀 더 안정적인 쿼터니언 회전 방식으로 변경
+                playerCamera.localRotation = Quaternion.Euler(_cameraPitch + _currentRotation.x, _currentRotation.y, _currentRotation.z); // 반동 회전값 추가
             }
         }
 
@@ -165,14 +208,26 @@ namespace ProjectCap.Actors
             if (_characterController != null)
             {
                 // CharacterController를 사용할 경우 중력과 지면 충돌을 계산합니다.
-                if (_characterController.isGrounded)
+                if (_characterController.isGrounded && _verticalVelocity < 0)
                 {
                     _verticalVelocity = -2f; // 땅에 안정적으로 붙어있도록 약간의 아래 방향 힘 유지
+
+                    if (_animator != null)
+                    {
+                        _animator.ResetTrigger("Jump"); // [버그 픽스] 착지 시 남아있는 찌꺼기 점프 트리거를 강제로 지워 무한 점프를 방지합니다.
+                    }
                 }
-                else
+                
+                if (!_isInputLocked && Input.GetKeyDown(KeyCode.Space) && _characterController.isGrounded)
                 {
-                    _verticalVelocity += Physics.gravity.y * Time.deltaTime; // 중력 적용
+                    _verticalVelocity = Mathf.Sqrt(jumpForce * -2f * gravity);
+                    if (_animator != null)
+                    {
+                        _animator.SetTrigger("Jump"); // 점프할 때 Jump 트리거 발동
+                    }
                 }
+
+                _verticalVelocity += gravity * Time.deltaTime; // 중력 적용
 
                 Vector3 velocity = moveDirection * currentSpeed + Vector3.up * _verticalVelocity;
                 _characterController.Move(velocity * Time.deltaTime);
@@ -212,6 +267,12 @@ namespace ProjectCap.Actors
                     animSpeed = isSprinting ? 2f : 1f;
                 }
                 _animator.SetFloat("Speed", animSpeed);
+                _animator.SetFloat("X", h);
+                _animator.SetFloat("Y", v);
+                _animator.SetBool("Grounded", _characterController != null ? _characterController.isGrounded : true); // 매 프레임 땅에 닿아있는지 전달
+
+                // [디버그] 값이 잘 넘어가고 있는지, 대상 애니메이터가 올바른지 확인합니다. (확인 후 삭제하세요)
+                Debug.Log($"[PlayerController] 애니메이터 대상: {_animator.gameObject.name} | X값: {h:F2} | Y값: {v:F2}");
             }
         }
 
@@ -259,8 +320,15 @@ namespace ProjectCap.Actors
 
         private void HandleMouseInput()
         {
+            bool isFiring = Input.GetMouseButton(0);
+
+            if (_animator != null)
+            {
+                _animator.SetBool("IsFiring", isFiring); // 마우스를 누르고 있는 동안 계속 True를 전달
+            }
+
             // 좌클릭 유지 시 연속 발사
-            if (Input.GetMouseButton(0) && Time.time >= _nextFireTime)
+            if (isFiring && Time.time >= _nextFireTime)
             {
                 _nextFireTime = Time.time + fireRate;
                 FireBullet();
@@ -308,6 +376,13 @@ namespace ProjectCap.Actors
 
             GameObject bulletObj = Instantiate(bulletPrefab, firePoint.position, fireRotation);
             
+            ApplyRecoil();
+            
+            if (gunAudioSource != null && shootSound != null)
+            {
+                gunAudioSource.PlayOneShot(shootSound);
+            }
+
             // 생성된 총알 컴포넌트를 가져와서 현재 플레이어의 공격력을 덮어씌워줍니다.
             if (bulletObj.TryGetComponent(out Bullet bullet))
             {
@@ -418,6 +493,16 @@ namespace ProjectCap.Actors
                 expSlider.maxValue = expToNextLevel;
                 expSlider.value = currentExp;
             }
+            if (hpFillImage != null)
+            {
+                float hpPercent = _currentHealth / maxHealth;
+                hpFillImage.fillAmount = hpPercent;
+                hpFillImage.color = Color.Lerp(Color.red, Color.green, hpPercent);
+            }
+            if (hpText != null)
+            {
+                hpText.text = $"{Mathf.CeilToInt(_currentHealth)} / {Mathf.CeilToInt(maxHealth)}";
+            }
         }
 
         private void OnGUI()
@@ -434,6 +519,54 @@ namespace ProjectCap.Actors
             GUI.color = new Color(0f, 1f, 0f, 0.8f); // 반투명 초록색
             GUI.DrawTexture(horizontalRect, Texture2D.whiteTexture);
             GUI.DrawTexture(verticalRect, Texture2D.whiteTexture);
+        }
+
+        // 보스전 등 강제 이동이 필요할 때 호출할 텔레포트 기능
+        public void Teleport(Vector3 position, Quaternion rotation)
+        {
+            if (_characterController != null)
+            {
+                _characterController.enabled = false;
+                transform.position = position;
+                transform.rotation = rotation;
+                _characterController.enabled = true;
+            }
+            else
+            {
+                transform.position = position;
+                transform.rotation = rotation;
+            }
+
+            // 보스 등장 연출을 더 잘 볼 수 있도록 시야각을 위로 15도 조절
+            _cameraPitch = -15f; 
+            if (playerCamera != null)
+            {
+                playerCamera.localRotation = Quaternion.Euler(_cameraPitch, 0f, 0f);
+            }
+            _verticalVelocity = 0f;
+        }
+
+        // =========================
+        // FPS 반동 (Recoil)
+        // =========================
+        private void ApplyRecoil()
+        {
+            _targetRotation += new Vector3(-recoilRotation, Random.Range(-recoilYRandom, recoilYRandom), Random.Range(-recoilYRandom * 0.5f, recoilYRandom * 0.5f));
+            _targetPosition += new Vector3(0f, 0f, -recoilKickback);
+        }
+
+        private void HandleFPSRecoil()
+        {
+            _targetRotation = Vector3.Lerp(_targetRotation, Vector3.zero, recoilReturnSpeed * Time.deltaTime);
+            _currentRotation = Vector3.Slerp(_currentRotation, _targetRotation, recoilSnappiness * Time.deltaTime);
+
+            _targetPosition = Vector3.Lerp(_targetPosition, Vector3.zero, recoilReturnSpeed * Time.deltaTime);
+            _currentPosition = Vector3.Lerp(_currentPosition, _targetPosition, recoilSnappiness * Time.deltaTime);
+
+            if (weaponHolder != null)
+            {
+                weaponHolder.localPosition = _weaponOriginalPos + _currentPosition;
+            }
         }
     }
 }
