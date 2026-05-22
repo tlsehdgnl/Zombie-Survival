@@ -134,6 +134,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.EnemyBase
   enemyData: {fileID: 0}
   currentState: 0
+  animator: {fileID: 0}
   expGemPrefab: {fileID: 2751123977717108225, guid: 478d5fb6c6a85794baeb12a80ad19bea, type: 3}
   expGemOffset: {x: 0, y: 0, z: 0}
   dissolvePropertyName: _DissolveAmount
@@ -171,6 +172,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20318cd4647f94bf5be73f9c219c86a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyHealth
+  _maxHealth: 100
+  _hitSound: {fileID: 8300000, guid: 4744326f72cabc449aa303b5d8e5571a, type: 3}
 --- !u!195 &4266806167702494216
 NavMeshAgent:
   m_ObjectHideFlags: 0

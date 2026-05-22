@@ -13,9 +13,13 @@ namespace ProjectCap.Actors.Enemy
 {
     public class EnemyHealth : MonoBehaviour, IDamageable
     {
-        private float _maxHealth = 100f;
+        [Header("Health Settings")]
+        [SerializeField] private float _maxHealth = 100f;
         private float _currentHealth;
         private EnemyBase _owner;
+
+        [Header("Sound Effects")]
+        [SerializeField] private AudioClip _hitSound;
 
         public float MaxHealth => _maxHealth;
         public float CurrentHealth => _currentHealth;
@@ -39,6 +43,13 @@ namespace ProjectCap.Actors.Enemy
             if (_currentHealth <= 0) return;
 
             _currentHealth -= amount;
+
+            // 피격 사운드 재생
+            if (_hitSound != null)
+            {
+                AudioSource.PlayClipAtPoint(_hitSound, transform.position);
+            }
+
             OnHealthChanged?.Invoke(_currentHealth, _maxHealth);
 
             // 넉백 적용: 플레이어 반대 방향으로 밀려남

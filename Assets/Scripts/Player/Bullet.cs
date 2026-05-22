@@ -19,13 +19,22 @@ public class Bullet : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        // 1. 적(IDamageable)인지 확인
         IDamageable damageable = other.GetComponent<IDamageable>();
+        
+        // 2. 지형 레이어인지 확인
+        int layer = other.gameObject.layer;
+        bool isGround = layer == LayerMask.NameToLayer("Ground") || layer == LayerMask.NameToLayer("Default");
 
         if (damageable != null)
         {
             damageable.TakeDamage(damage);
+            Destroy(gameObject);
         }
-
-        Destroy(gameObject);
+        else if (isGround)
+        {
+            Destroy(gameObject);
+        }
+        // 그 외(예: 적의 투사체 등)는 통과함
     }
 }

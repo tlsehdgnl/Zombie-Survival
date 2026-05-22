@@ -15,13 +15,36 @@ namespace ProjectCap.Actors.Enemy
 {
     public class EnemyProjectile : MonoBehaviour, IUpdatable
     {
-        private float _speed;
-        private float _damage;
-        private float _lifeTime;
+        [Header("Settings")]
+        [SerializeField] private float _speed = 10f;
+        [SerializeField] private float _damage = 10f;
+        [SerializeField] private float _lifeTime = 5f;
+
+        [Header("Visual Effects")]
+        [SerializeField] private Color glowColor = Color.yellow;
+        [SerializeField] private float glowIntensity = 2f;
+        [SerializeField] private bool useTrail = true;
+        [SerializeField] private Color trailColor = Color.yellow;
+        [SerializeField] private float trailTime = 0.5f;
+        [SerializeField] private float trailWidth = 0.1f;
+
         private float _elapsedTime;
         private Vector3 _direction;
         private GameObject _originPrefab;
         private bool _isReleased;
+
+        private MeshRenderer _renderer;
+        private TrailRenderer _trail;
+        private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+
+        private void Awake()
+        {
+            _renderer = GetComponent<MeshRenderer>();
+            _trail = GetComponent<TrailRenderer>();
+            
+            // 프리팹에서 TrailRenderer가 꺼져있을 수 있으므로 체크
+            if (_trail != null) _trail.enabled = false;
+        }
 
         public void Initialize(Vector3 direction, float speed, float damage, float lifeTime, GameObject originPrefab)
         {
@@ -39,9 +62,37 @@ namespace ProjectCap.Actors.Enemy
                 transform.forward = _direction;
             }
 
+            ApplyVisualEffects();
+
             if (UpdateManager.Instance != null)
             {
                 UpdateManager.Instance.Register(this);
+            }
+        }
+
+        private void ApplyVisualEffects()
+        {
+            // 발광 효과 적용
+            if (_renderer != null)
+            {
+                Material mat = _renderer.material;
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor(EmissionColor, glowColor * glowIntensity);
+            }
+
+            // 트레일 효과 적용
+            if (_trail != null)
+            {
+                _trail.enabled = useTrail;
+                if (useTrail)
+                {
+                    _trail.emitting = true;
+                    _trail.startColor = trailColor;
+                    _trail.endColor = new Color(trailColor.r, trailColor.g, trailColor.b, 0);
+                    _trail.time = trailTime;
+                    _trail.widthMultiplier = trailWidth;
+                    _trail.Clear(); // 잔상 초기화
+                }
             }
         }
 
@@ -72,20 +123,28 @@ namespace ProjectCap.Actors.Enemy
         {
             if (_isReleased) return;
 
-            // 플레이어 태그 확인 (TestPlayerMovement가 있는 객체)
+            // 1. 플레이어인지 확인
             if (other.CompareTag("Player"))
             {
-                // 플레이어에게 데미지 전달
                 if (PlayerController.Instance != null)
                 {
                     PlayerController.Instance.TakeDamage(_damage);
                 }
                 Release();
             }
-            // 장애물(지형 등) 충돌 시 제거 ("Obstacle" 태그 에러 방지 위해 Layer만 체크)
-            else if (other.gameObject.layer == LayerMask.NameToLayer("Ground") || other.gameObject.layer == LayerMask.NameToLayer("Default"))
+            // 2. 지형(바닥/벽)인지 확인
+            else
             {
-                Release();
+                int layer = other.gameObject.layer;
+                bool isObstacle = layer == LayerMask.NameToLayer("Ground") || layer == LayerMask.NameToLayer("Default");
+                
+                // 주의: 충돌한 물체가 총알(보통 Projectile 레이어)이면 무시해야 함
+                bool isBullet = layer == LayerMask.NameToLayer("Projectile");
+
+                if (isObstacle && !isBullet)
+                {
+                    Release();
+                }
             }
         }
 
