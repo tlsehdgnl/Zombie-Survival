@@ -36049,7 +36049,7 @@ Transform:
   m_GameObject: {fileID: 320342109}
   serializedVersion: 2
   m_LocalRotation: {x: 0.50777376, y: 0.3101482, z: -0.8006043, w: 0.07075804}
-  m_LocalPosition: {x: -0.216, y: -0.193, z: -0.417}
+  m_LocalPosition: {x: -0.198, y: -0.179, z: -0.406}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -242978,7 +242978,7 @@ Transform:
   m_GameObject: {fileID: 5367043768054657711}
   serializedVersion: 2
   m_LocalRotation: {x: 0.054192644, y: -0.14567952, z: -0.0025103318, w: 0.98784333}
-  m_LocalPosition: {x: -0.28799438, y: 0.49900055, z: 0.22000122}
+  m_LocalPosition: {x: -0.233, y: 0.499, z: 0.237}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -247781,7 +247781,7 @@ MonoBehaviour:
   shootSound: {fileID: 8300000, guid: 0452920e66accca4daf14e773ec12c95, type: 3}
   weaponHolder: {fileID: 320342110}
   recoilKickback: 0.08
-  recoilRotation: 2.5
+  recoilRotation: 2
   recoilReturnSpeed: 10
   recoilSnappiness: 18
   recoilYRandom: 0.8
