@@ -70,6 +70,7 @@ namespace ProjectCap.Actors
         public Transform playerCamera; // 메인 카메라 할당
         public float mouseSensitivity = 2f;
         private float _cameraPitch = 0f;
+        private Vector3 _initialCameraRot; // [추가] 에디터에서 설정한 카메라의 Y, Z 각도 보존용
         
         [Header("카메라 흔들림 (Headbob)")]
         public float bobFrequency = 12f;
@@ -112,6 +113,14 @@ namespace ProjectCap.Actors
             if (playerCamera != null)
             {
                 _originalCameraLocalPos = playerCamera.localPosition;
+                
+                // [수정] 에디터에서 설정한 초기 각도를 가져와서 마우스 회전의 시작점으로 삼습니다.
+                _initialCameraRot = playerCamera.localEulerAngles;
+                float initialPitch = _initialCameraRot.x;
+                
+                // 유니티는 각도를 0~360으로 표현하므로, -180~180 범위로 변환해줍니다.
+                if (initialPitch > 180) initialPitch -= 360;
+                _cameraPitch = initialPitch;
             }
             
             if (weaponHolder != null)
@@ -142,7 +151,7 @@ namespace ProjectCap.Actors
             {
                 h = Input.GetAxis("Horizontal");
                 v = Input.GetAxis("Vertical");
-                HandleLook();
+                HandleBodyRotation(); // 몸체 회전(좌우)만 Update에서 처리
                 HandleMouseInput();
             }
 
@@ -150,7 +159,42 @@ namespace ProjectCap.Actors
             HandleMovement(h, v);
             HandleStamina(h, v);
             HandleFPSRecoil();
-            UpdateUI(); // 매 프레임마다 UI 갱신
+            UpdateUI(); 
+        }
+
+        private void LateUpdate()
+        {
+            // 애니메이션이 끝난 후 최종적으로 카메라 각도를 우리가 원하는 대로 덮어씌웁니다.
+            if (!_isInputLocked)
+            {
+                HandleCameraRotation();
+            }
+        }
+
+        private void HandleBodyRotation()
+        {
+            float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
+            // 좌우 회전 (플레이어 몸체 회전) - 물리 이동에 영향을 주므로 Update에서 수행
+            transform.Rotate(Vector3.up * mouseX);
+        }
+
+        private void HandleCameraRotation()
+        {
+            if (playerCamera == null) return;
+
+            float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
+
+            // 상하 회전 값 계산
+            _cameraPitch -= mouseY;
+            _cameraPitch = Mathf.Clamp(_cameraPitch, -70f, 70f);
+
+            // [최종 각도 적용] 에디터 초기값 + 마우스 입력값 + 반동값
+            // LateUpdate에서 실행되므로 애니메이터가 어떤 짓을 해도 우리가 이깁니다.
+            playerCamera.localRotation = Quaternion.Euler(
+                _cameraPitch + _currentRotation.x, 
+                _initialCameraRot.y + _currentRotation.y, 
+                _initialCameraRot.z + _currentRotation.z
+            );
         }
 
         public void SetInputLock(bool isLocked)
@@ -165,23 +209,6 @@ namespace ProjectCap.Actors
                     _animator.SetFloat("Speed", 0f);
                     _animator.SetBool("IsFiring", false); // 마우스를 누른 채로 잠길 경우 발사 모션에 갇히는 버그 방지
                 }
-            }
-        }
-
-        private void HandleLook()
-        {
-            float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
-            float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
-
-            // 좌우 회전 (플레이어 몸체 회전)
-            transform.Rotate(Vector3.up * mouseX);
-
-            // 상하 회전 (카메라 고개 끄덕임) - 70도로 제한
-            if (playerCamera != null)
-            {
-                _cameraPitch -= mouseY;
-                _cameraPitch = Mathf.Clamp(_cameraPitch, -70f, 70f); // X축 회전을 최대 70도, 최소 -70도로 엄격하게 제한합니다.
-                playerCamera.localRotation = Quaternion.Euler(_cameraPitch + _currentRotation.x, _currentRotation.y, _currentRotation.z); // 반동 회전값 추가
             }
         }
 
