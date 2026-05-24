@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: BossData
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyData
   enemyName: Boss
-  maxHealth: 1000
-  moveSpeed: 4
+  maxHealth: 50000
+  moveSpeed: 8
   attackDamage: 70
-  attackRange: 8
-  attackCooldown: 4
-  knockbackResistance: 0
+  attackRange: 10
+  attackCooldown: 1
+  knockbackResistance: 1
   expReward: 5000
   prefab: {fileID: 8792315343081172645, guid: ef2e3199c373d774dbee1eea03b6b174, type: 3}
