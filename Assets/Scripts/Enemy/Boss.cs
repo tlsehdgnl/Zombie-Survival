@@ -243,7 +243,8 @@ namespace ProjectCap.Actors.Enemy
 
             if (PlayerController.Instance != null && Vector3.Distance(transform.position, PlayerController.Instance.transform.position) <= 12.0f)
             {
-                PlayerController.Instance.TakeDamage(enemyData.attackDamage * currentDamageMultiplier);
+                // [수정] 보스의 도약 공격은 쉴드를 5씩 차감
+                PlayerController.Instance.TakeDamage(enemyData.attackDamage * currentDamageMultiplier, false, 5.0f);
             }
 
             // 5. 전체 애니메이션 시간 마무리 및 추가 대기 시간 (총 2.0초 동안 숨 고르기)
@@ -266,7 +267,8 @@ namespace ProjectCap.Actors.Enemy
             if (Random.value < 0.3f) animator.SetTrigger("Attack_Charge");
             else animator.SetTrigger("Attack_Quick");
 
-            PlayerController.Instance.TakeDamage(enemyData.attackDamage * currentDamageMultiplier);
+            // [수정] 보스의 일반 공격은 쉴드를 5씩 차감
+            PlayerController.Instance.TakeDamage(enemyData.attackDamage * currentDamageMultiplier, false, 5.0f);
         }
 
         public override void OnDeath()

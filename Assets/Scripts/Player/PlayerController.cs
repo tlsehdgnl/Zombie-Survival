@@ -547,18 +547,18 @@ namespace ProjectCap.Actors
             Debug.Log("[Player] 보조 공격 또는 조준!");
         }
 
-        public void TakeDamage(float amount, bool isCritical = false)
+        public void TakeDamage(float amount, bool isCritical = false, float shieldDamage = 1.0f)
         {
             if (_currentHealth <= 0 && amount > 0) return;
 
-            // 1. 쉴드가 남아있다면 대미지 수치와 상관없이 1만 차감
+            // 1. 쉴드가 남아있다면 전달받은 shieldDamage 만큼 차감 (기본 1, 보스는 5)
             if (_currentShield > 0)
             {
-                _currentShield -= 1f;
+                _currentShield -= shieldDamage;
                 if (_currentShield < 0) _currentShield = 0;
                 
                 OnShieldChanged?.Invoke(_currentShield, maxShield);
-                Debug.Log($"[Player] 쉴드로 방어! 남은 쉴드 횟수: {_currentShield}");
+                Debug.Log($"[Player] 쉴드로 방어! 남은 쉴드 횟수: {_currentShield} (차감량: {shieldDamage})");
                 return; // 쉴드가 막아줬으므로 체력 대미지는 무시하고 종료
             }
 

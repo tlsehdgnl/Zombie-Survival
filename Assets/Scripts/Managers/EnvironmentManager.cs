@@ -13,26 +13,26 @@ namespace ProjectCap.Core
 
         [Header("Sun Settings")]
         [SerializeField] private Light sunLight;
-        [SerializeField] private float dayIntensity = 1.0f;
-        [SerializeField] private float nightIntensity = 0.05f;
+        [SerializeField] private float dayIntensity = 1.2f; // 지상은 충분히 밝게
+        [SerializeField] private float nightIntensity = 0.2f; 
         [SerializeField] private Color daySunColor = Color.white;
-        [SerializeField] private Color nightSunColor = new Color(0.2f, 0.2f, 0.5f);
+        [SerializeField] private Color nightSunColor = new Color(0.3f, 0.3f, 0.6f);
 
         [Header("Ambient Settings")]
         [SerializeField] private Color dayAmbientColor = new Color(0.5f, 0.5f, 0.5f);
-        [SerializeField] private Color nightAmbientColor = new Color(0.05f, 0.05f, 0.1f);
+        [SerializeField] private Color nightAmbientColor = new Color(0.15f, 0.15f, 0.25f);
 
         [Header("Skybox Settings")]
         [SerializeField] private Material daySkybox;
         [SerializeField] private Material nightSkybox;
-        [SerializeField] private float dayExposure = 1.0f;
-        [SerializeField] private float nightExposure = 0.1f;
+        [SerializeField] private float dayExposure = 0.6f; // 구름이 잘 보이도록 낮춤
+        [SerializeField] private float nightExposure = 0.4f; 
 
         [Header("Fog Settings")]
         [SerializeField] private bool useFog = true;
         [SerializeField] private Color dayFogColor = new Color(0.5f, 0.6f, 0.7f);
-        [SerializeField] private Color nightFogColor = new Color(0.02f, 0.02f, 0.05f);
-        [SerializeField] private float nightFogDensity = 0.05f;
+        [SerializeField] private Color nightFogColor = new Color(0.05f, 0.05f, 0.1f);
+        [SerializeField] private float nightFogDensity = 0.03f;
 
         [Header("Transition Settings")]
         [SerializeField] private float transitionDuration = 5.0f;
@@ -42,7 +42,6 @@ namespace ProjectCap.Core
             if (Instance == null) Instance = this;
             else Destroy(gameObject);
 
-            // 시작 시 태양빛 자동 할당 시도
             if (sunLight == null)
             {
                 Light[] lights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
@@ -55,6 +54,30 @@ namespace ProjectCap.Core
                     }
                 }
             }
+        }
+
+        private void Start()
+        {
+            ApplyDaySettingsImmediately();
+        }
+
+        private void ApplyDaySettingsImmediately()
+        {
+            if (sunLight != null)
+            {
+                sunLight.intensity = dayIntensity;
+                sunLight.color = daySunColor;
+            }
+            RenderSettings.ambientLight = dayAmbientColor;
+            
+            if (daySkybox != null) RenderSettings.skybox = daySkybox;
+            if (RenderSettings.skybox != null && RenderSettings.skybox.HasProperty("_Exposure"))
+            {
+                RenderSettings.skybox.SetFloat("_Exposure", dayExposure);
+            }
+            
+            RenderSettings.fogColor = dayFogColor;
+            RenderSettings.fogDensity = 0.01f;
         }
 
         public void ChangeToNight()
@@ -85,7 +108,6 @@ namespace ProjectCap.Core
             Color startFogColor = RenderSettings.fogColor;
             Color targetFogColor = toNight ? nightFogColor : dayFogColor;
 
-            // 스카이박스 재질 교체
             if (toNight && nightSkybox != null) RenderSettings.skybox = nightSkybox;
             else if (!toNight && daySkybox != null) RenderSettings.skybox = daySkybox;
 
@@ -95,21 +117,18 @@ namespace ProjectCap.Core
                 float t = elapsed / transitionDuration;
                 float smoothT = Mathf.SmoothStep(0, 1, t);
 
-                // 태양 강도 및 색상 조절
                 if (sunLight != null)
                 {
                     sunLight.intensity = Mathf.Lerp(startIntensity, targetIntensity, smoothT);
                     sunLight.color = Color.Lerp(startSunColor, targetSunColor, smoothT);
                 }
 
-                // 환경광 및 안개 조절
                 RenderSettings.ambientLight = Color.Lerp(startAmbient, targetAmbient, smoothT);
                 RenderSettings.fogColor = Color.Lerp(startFogColor, targetFogColor, smoothT);
                 
                 if (toNight)
                     RenderSettings.fogDensity = Mathf.Lerp(0.01f, nightFogDensity, smoothT);
 
-                // 하늘 노출도(밝기) 조절
                 if (RenderSettings.skybox != null && RenderSettings.skybox.HasProperty("_Exposure"))
                 {
                     float currentExposure = Mathf.Lerp(toNight ? dayExposure : nightExposure, toNight ? nightExposure : dayExposure, smoothT);

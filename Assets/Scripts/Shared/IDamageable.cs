@@ -9,7 +9,6 @@ namespace ProjectCap.Utils
 {
     public interface IDamageable
     {
-        // TODO: 데미지 수치를 전달받는 TakeDamage 메서드 정의
-        void TakeDamage(float amount, bool isCritical = false);
+        void TakeDamage(float amount, bool isCritical = false, float shieldDamage = 1.0f);
     }
 }
