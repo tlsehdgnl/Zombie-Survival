@@ -489,11 +489,19 @@ namespace ProjectCap.Actors
             Vector3 targetPoint;
             if (playerCamera != null)
             {
-                // [개선] 단순 레이캐스트 대신 두께(0.5f)가 있는 SphereCast를 사용하여 에임 보정 적용
+                // [버그 픽스] SphereCast 두께를 0.1f로 줄이고, 투명 트리거를 무시하여 자기 자신이나 구역 트리거에 걸리는 현상 방지
                 Ray ray = new Ray(playerCamera.position, playerCamera.forward);
-                if (Physics.SphereCast(ray, 0.5f, out RaycastHit hit, 1000f, aimLayerMask))
+                if (Physics.SphereCast(ray, 0.1f, out RaycastHit hit, 1000f, aimLayerMask, QueryTriggerInteraction.Ignore))
                 {
-                    targetPoint = hit.point;
+                    // 만약 플레이어 자신을 맞췄다면 무시하고 정면 멀리 조준
+                    if (hit.collider.CompareTag("Player"))
+                    {
+                        targetPoint = playerCamera.position + playerCamera.forward * 1000f;
+                    }
+                    else
+                    {
+                        targetPoint = hit.point;
+                    }
                 }
                 else
                 {
@@ -506,6 +514,10 @@ namespace ProjectCap.Actors
             }
 
             Vector3 fireDirection = (targetPoint - firePoint.position).normalized;
+            
+            // 방향 벡터가 0인 경우(에러 방지) 정면 기본값 사용
+            if (fireDirection == Vector3.zero) fireDirection = firePoint.forward;
+            
             Quaternion fireRotation = Quaternion.LookRotation(fireDirection);
 
             // [수정] Instantiate 대신 PoolManager 사용
