@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 86e0d4743e988954aacb8ced021bb6b7, type: 3}
   m_Name: NormalData
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyData
-  enemyName: 'Nomal '
+  enemyName: Normal
   maxHealth: 100
   moveSpeed: 2
   attackDamage: 10

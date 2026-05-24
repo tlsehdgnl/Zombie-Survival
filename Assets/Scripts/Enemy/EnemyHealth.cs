@@ -48,7 +48,24 @@ namespace ProjectCap.Actors.Enemy
             // 데미지 텍스트 생성 요청
             if (UIManager.Instance != null)
             {
-                UIManager.Instance.ShowDamageText(transform.position + Vector3.up * 2f, amount, isCritical);
+                // 적의 종류에 따라 텍스트 높이 조절
+                float textHeight = 2.0f; // 기본값 (탱커 등)
+
+                if (_owner != null && _owner.EnemyData != null)
+                {
+                    string eName = _owner.EnemyData.enemyName;
+                    
+                    if (eName.Contains("Normal")) 
+                    {
+                        textHeight = 1.1f; // 일반 좀비는 1.1m
+                    }
+                    else if (eName.Contains("Runner") || eName.Contains("Fast")) 
+                    {
+                        textHeight = 0.9f; // 러너는 0.9m
+                    }
+                }
+
+                UIManager.Instance.ShowDamageText(transform.position + Vector3.up * textHeight, amount, isCritical);
             }
 
             // 피격 사운드 재생

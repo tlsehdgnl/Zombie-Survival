@@ -126,7 +126,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e2314344c3503de439dc7657c350b150, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectCap.Actors.Enemy.EnemyProjectile
-  _speed: 10
+  _speed: 6
   _damage: 10
   _lifeTime: 5
   glowColor: {r: 0.21568629, g: 0.21568629, b: 0.21568629, a: 0}

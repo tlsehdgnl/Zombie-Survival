@@ -45,6 +45,14 @@ namespace ProjectCap.Weapons
                 damageable.TakeDamage(_data.damage);
                 Release();
             }
+            else
+            {
+                // 플레이어나 다른 투사체, 혹은 트리거가 아닌 경우에만 회수 (지형이나 벽 충돌 처리)
+                if (!other.CompareTag("Player") && !other.CompareTag("Projectile") && !other.isTrigger)
+                {
+                    Release();
+                }
+            }
         }
 
         private void Release()

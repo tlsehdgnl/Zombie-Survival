@@ -43,7 +43,9 @@ namespace ProjectCap.Actors.Enemy
         {
             if (PlayerController.Instance == null) return;
             float distanceToPlayer = Vector3.Distance(transform.position, PlayerController.Instance.transform.position);
-            if (distanceToPlayer > enemyData.attackRange)
+            
+            // 사거리 밖이거나 시야가 가려지면 추격 상태로 전환
+            if (distanceToPlayer > enemyData.attackRange || !CanSeePlayer())
             {
                 ChangeState(EnemyState.Chasing);
                 return;
@@ -56,6 +58,27 @@ namespace ProjectCap.Actors.Enemy
                 transform.forward = Vector3.Slerp(transform.forward, targetDir, deltaTime * 5f);
             }
             base.UpdateAttacking(deltaTime);
+        }
+
+        private bool CanSeePlayer()
+        {
+            if (PlayerController.Instance == null) return false;
+
+            Vector3 eyePos = transform.position + Vector3.up * 1.5f; // 적의 눈높이
+            Vector3 targetPos = PlayerController.Instance.transform.position + Vector3.up * 1.0f; // 플레이어의 몸통 높이
+            Vector3 dir = (targetPos - eyePos).normalized;
+            float dist = Vector3.Distance(eyePos, targetPos);
+
+            // 장애물 레이어(Ground, Default 등)를 체크. Player 레이어는 무시해야 함.
+            int mask = LayerMask.GetMask("Ground", "Default");
+            
+            // 만약 장애물에 부딪혔다면 시야가 가려진 것
+            if (Physics.Raycast(eyePos, dir, out RaycastHit hit, dist, mask))
+            {
+                return false;
+            }
+
+            return true;
         }
 
         protected override void Attack()

@@ -3,8 +3,9 @@
  * @purpose 원거리 적이 발사하는 투사체의 이동과 충돌을 관리합니다.
  * @responsibility
  * - IUpdatable을 통한 중앙 집중식 이동 업데이트
+ * - 레이캐스트 기반 정밀 충돌 판정 (터널링 방지)
  * - 플레이어 충돌 시 데미지 전달 및 풀 반납
- * - 일정 시간 경과 후 자동 풀 반납
+ * - 지형지물 충돌 시 즉시 소멸
  */
 
 using UnityEngine;
@@ -32,6 +33,7 @@ namespace ProjectCap.Actors.Enemy
         private Vector3 _direction;
         private GameObject _originPrefab;
         private bool _isReleased;
+        private Vector3 _lastPosition;
 
         private MeshRenderer _renderer;
         private TrailRenderer _trail;
@@ -42,7 +44,6 @@ namespace ProjectCap.Actors.Enemy
             _renderer = GetComponent<MeshRenderer>();
             _trail = GetComponent<TrailRenderer>();
             
-            // 프리팹에서 TrailRenderer가 꺼져있을 수 있으므로 체크
             if (_trail != null) _trail.enabled = false;
         }
 
@@ -55,8 +56,8 @@ namespace ProjectCap.Actors.Enemy
             _elapsedTime = 0f;
             _originPrefab = originPrefab;
             _isReleased = false;
+            _lastPosition = transform.position;
 
-            // 방향을 바라보도록 회전 설정
             if (_direction != Vector3.zero)
             {
                 transform.forward = _direction;
@@ -72,7 +73,6 @@ namespace ProjectCap.Actors.Enemy
 
         private void ApplyVisualEffects()
         {
-            // 발광 효과 적용
             if (_renderer != null)
             {
                 Material mat = _renderer.material;
@@ -80,7 +80,6 @@ namespace ProjectCap.Actors.Enemy
                 mat.SetColor(EmissionColor, glowColor * glowIntensity);
             }
 
-            // 트레일 효과 적용
             if (_trail != null)
             {
                 _trail.enabled = useTrail;
@@ -91,7 +90,7 @@ namespace ProjectCap.Actors.Enemy
                     _trail.endColor = new Color(trailColor.r, trailColor.g, trailColor.b, 0);
                     _trail.time = trailTime;
                     _trail.widthMultiplier = trailWidth;
-                    _trail.Clear(); // 잔상 초기화
+                    _trail.Clear();
                 }
             }
         }
@@ -108,10 +107,24 @@ namespace ProjectCap.Actors.Enemy
         {
             if (_isReleased) return;
 
-            // 1. 이동
+            // 1. 이동 전 위치 기록
+            _lastPosition = transform.position;
+
+            // 2. 이동
             transform.position += _direction * _speed * deltaTime;
 
-            // 2. 수명 체크
+            // 3. 터널링 방지를 위한 궤적 레이캐스트 검사
+            float moveDist = Vector3.Distance(_lastPosition, transform.position);
+            if (moveDist > 0)
+            {
+                // 모든 물리 레이어 체크 (플레이어, 지형, 벽 등)
+                if (Physics.Raycast(_lastPosition, _direction, out RaycastHit hit, moveDist + 0.1f))
+                {
+                    HandleCollision(hit.collider);
+                }
+            }
+
+            // 4. 수명 체크
             _elapsedTime += deltaTime;
             if (_elapsedTime >= _lifeTime)
             {
@@ -121,30 +134,32 @@ namespace ProjectCap.Actors.Enemy
 
         private void OnTriggerEnter(Collider other)
         {
+            // 레이캐스트가 놓칠 수 있는 아주 가까운 거리 충돌 대비
+            HandleCollision(other);
+        }
+
+        private void HandleCollision(Collider other)
+        {
             if (_isReleased) return;
 
             // 1. 플레이어인지 확인
             if (other.CompareTag("Player"))
             {
-                if (PlayerController.Instance != null)
+                if (ProjectCap.Actors.PlayerController.Instance != null)
                 {
-                    PlayerController.Instance.TakeDamage(_damage);
+                    ProjectCap.Actors.PlayerController.Instance.TakeDamage(_damage);
                 }
                 Release();
             }
-            // 2. 지형(바닥/벽)인지 확인
-            else
+            // 2. 적 자신이나 다른 투사체 레이어는 무시
+            else if (other.CompareTag("Enemy") || other.gameObject.layer == LayerMask.NameToLayer("Projectile"))
             {
-                int layer = other.gameObject.layer;
-                bool isObstacle = layer == LayerMask.NameToLayer("Ground") || layer == LayerMask.NameToLayer("Default");
-                
-                // 주의: 충돌한 물체가 총알(보통 Projectile 레이어)이면 무시해야 함
-                bool isBullet = layer == LayerMask.NameToLayer("Projectile");
-
-                if (isObstacle && !isBullet)
-                {
-                    Release();
-                }
+                return;
+            }
+            // 3. 지형(벽, 바닥, 건물 등) 모든 물리 장애물에 부딪히면 소멸
+            else if (!other.isTrigger)
+            {
+                Release();
             }
         }
 

@@ -27,6 +27,7 @@ namespace ProjectCap.Actors.Enemy
         [SerializeField] private float leapCooldown = 10.0f; // 점프 공격 전용 쿨타임
         [Header("VFX Settings")]
         [SerializeField] private GameObject landingEffectPrefab; // 착지 시 생성할 이펙트 프리팹 (먼지 등)
+        [SerializeField] private AudioClip roarSound; // [추가] 보스 포효 사운드
 
         private bool _isIntroPlaying = true;
         private bool _isLeaping = false;
@@ -83,6 +84,13 @@ namespace ProjectCap.Actors.Enemy
             if (animator != null)
             {
                 animator.SetTrigger("Roar");
+                
+                // [추가] 포효 사운드 재생
+                if (roarSound != null)
+                {
+                    AudioSource.PlayClipAtPoint(roarSound, transform.position);
+                }
+
                 Debug.Log($"[Boss] 등장! 포효를 시작합니다.");
             }
 

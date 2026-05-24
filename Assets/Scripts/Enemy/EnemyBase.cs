@@ -73,12 +73,18 @@ namespace ProjectCap.Actors
             Renderer[] renderers = GetComponentsInChildren<Renderer>();
             foreach (var r in renderers)
             {
-                if (r.material != null)
+                if (r != null && r.materials != null)
                 {
-                    // 프로젝트에 쓰이는 다양한 디졸브 변수명들을 모두 0(불투명)으로 초기화
-                    if (r.material.HasProperty("_Amount")) r.material.SetFloat("_Amount", 0f);
-                    if (r.material.HasProperty("_DissolveAmount")) r.material.SetFloat("_DissolveAmount", 0f);
-                    if (r.material.HasProperty("_Cutoff")) r.material.SetFloat("_Cutoff", 0f);
+                    // 모든 재질(Materials)을 순회하며 초기화 (다중 재질 대응)
+                    foreach (var mat in r.materials)
+                    {
+                        if (mat == null) continue;
+
+                        // 프로젝트에 쓰이는 다양한 디졸브 변수명들을 모두 0(불투명)으로 초기화
+                        if (mat.HasProperty("_Amount")) mat.SetFloat("_Amount", 0f);
+                        if (mat.HasProperty("_DissolveAmount")) mat.SetFloat("_DissolveAmount", 0f);
+                        if (mat.HasProperty("_Cutoff")) mat.SetFloat("_Cutoff", 0f);
+                    }
                 }
             }
         }
@@ -99,6 +105,11 @@ namespace ProjectCap.Actors
         {
             if (enemyData == null) return;
             
+            // [추가] 풀에서 재사용될 때 꺼져있던 콜라이더들을 다시 켬 (피격 판정 복구)
+            var colliders = GetComponentsInChildren<Collider>();
+            foreach (var col in colliders)
+                col.enabled = true;
+
             _currentExpMultiplier = expMultiplier;
             currentDamageMultiplier = damageMultiplier;
 
@@ -353,18 +364,15 @@ namespace ProjectCap.Actors
                 col.enabled = false;
 
             if (movement != null)
-                movement.ApplyGravityOnly(0f);
+                movement.ApplyGravityOnly(0.1f); // 아주 짧은 시간 동안 중력을 적용해 바닥에 안착 유도
 
             StartCoroutine(StartDissolve());
         }
 
         private System.Collections.IEnumerator StartDissolve()
         {
-            Renderer[] renderers =
-                GetComponentsInChildren<Renderer>();
-
-            System.Collections.Generic.List<Material> targetMaterials =
-                new System.Collections.Generic.List<Material>();
+            Renderer[] renderers = GetComponentsInChildren<Renderer>();
+            System.Collections.Generic.List<Material> targetMaterials = new System.Collections.Generic.List<Material>();
 
             foreach (var renderer in renderers)
             {
@@ -374,56 +382,46 @@ namespace ProjectCap.Actors
 
             float elapsed = 0f;
 
-            while (elapsed < dissolveDuration)
+            // 디졸브 연출 진행
+            if (dissolveDuration > 0)
             {
-                elapsed += Time.deltaTime;
-
-                float progress =
-                    Mathf.Clamp01(elapsed / dissolveDuration);
-
-                foreach (var mat in targetMaterials)
+                while (elapsed < dissolveDuration)
                 {
-                    if (mat != null &&
-                        mat.HasProperty(dissolvePropertyName))
-                    {
-                        mat.SetFloat(
-                            dissolvePropertyName,
-                            progress);
-                    }
-                }
+                    elapsed += Time.deltaTime;
+                    float progress = Mathf.Clamp01(elapsed / dissolveDuration);
 
-                yield return null;
+                    foreach (var mat in targetMaterials)
+                    {
+                        if (mat != null && mat.HasProperty(dissolvePropertyName))
+                        {
+                            mat.SetFloat(dissolvePropertyName, progress);
+                        }
+                    }
+                    yield return null;
+                }
             }
 
+            // 경험치 보석 스폰
             if (expGemPrefab != null && enemyData != null)
             {
                 Vector3 spawnPos = transform.position + expGemOffset;
-                GameObject gemGo =
-                    PoolManager.Instance.Get(expGemPrefab, spawnPos, Quaternion.identity);
+                GameObject gemGo = PoolManager.Instance.Get(expGemPrefab, spawnPos, Quaternion.identity);
 
-                ExpGem gem =
-                    gemGo.GetComponent<ExpGem>();
-
+                ExpGem gem = gemGo.GetComponent<ExpGem>();
                 if (gem != null)
                 {
-                    int finalExp =
-                        Mathf.RoundToInt(
-                            enemyData.expReward *
-                            _currentExpMultiplier);
-
+                    int finalExp = Mathf.RoundToInt(enemyData.expReward * _currentExpMultiplier);
                     gem.Initialize(finalExp, expGemPrefab);
                 }
             }
 
-            if (enemyData != null)
+            // 최종 오브젝트 회수
+            if (enemyData != null && enemyData.prefab != null)
             {
-                PoolManager.Instance.Release(
-                    enemyData.prefab,
-                    gameObject);
+                PoolManager.Instance.Release(enemyData.prefab, gameObject);
             }
             else
             {
-                // 데이터가 없는 경우 일반적인 파괴나 비활성화 처리
                 gameObject.SetActive(false);
             }
         }
@@ -433,11 +431,9 @@ namespace ProjectCap.Actors
             if (UpdateManager.Instance != null)
                 UpdateManager.Instance.Unregister(this);
 
-            if (enemyData != null)
+            if (enemyData != null && enemyData.prefab != null)
             {
-                PoolManager.Instance.Release(
-                    enemyData.prefab,
-                    gameObject);
+                PoolManager.Instance.Release(enemyData.prefab, gameObject);
             }
             else
             {

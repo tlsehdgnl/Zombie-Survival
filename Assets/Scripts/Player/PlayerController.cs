@@ -233,7 +233,15 @@ namespace ProjectCap.Actors
             float startTime = Time.time;
             while (Time.time < startTime + dashDuration)
             {
-                _characterController.Move(dashDir * dashSpeed * Time.deltaTime);
+                // [개선] 대쉬 중에도 중력과 수직 속도를 계산하여 지면 관통 방지
+                if (_characterController.isGrounded && _verticalVelocity < 0)
+                {
+                    _verticalVelocity = -2f;
+                }
+                _verticalVelocity += gravity * Time.deltaTime;
+
+                Vector3 dashVelocity = dashDir * dashSpeed + Vector3.up * _verticalVelocity;
+                _characterController.Move(dashVelocity * Time.deltaTime);
                 yield return null;
             }
 
@@ -444,17 +452,22 @@ namespace ProjectCap.Actors
 
         private void HandleMouseInput()
         {
+            if (Time.timeScale == 0f) return;
+
             bool isFiring = Input.GetMouseButton(0);
 
             if (_animator != null)
             {
-                _animator.SetBool("IsFiring", isFiring); // 마우스를 누르고 있는 동안 계속 True를 전달
+                _animator.SetBool("IsFiring", isFiring); 
             }
 
-            // 좌클릭 유지 시 연속 발사
-            if (isFiring && Time.time >= _nextFireTime)
+            // 좌클릭 유지 시 연속 발사 (프레임 드랍 시에도 속도 유지하도록 while 적용)
+            while (isFiring && Time.time >= _nextFireTime)
             {
-                _nextFireTime = Time.time + fireRate;
+                // 다음 발사 시간을 정확한 간격으로 더해줌 (Time.time + fireRate 대신 누적 방식)
+                if (_nextFireTime < Time.time - fireRate) _nextFireTime = Time.time;
+                _nextFireTime += fireRate;
+                
                 FireBullet();
             }
 
@@ -469,23 +482,21 @@ namespace ProjectCap.Actors
         {
             if (bulletPrefab == null || firePoint == null)
             {
-                Debug.LogWarning("총알 프리팹 또는 발사 위치가 설정되지 않았습니다. (무기 프리팹 내부에 'FirePoint' 오브젝트가 있는지 확인해주세요.)");
+                Debug.LogWarning("총알 프리팹 또는 발사 위치가 설정되지 않았습니다.");
                 return;
             }
 
             Vector3 targetPoint;
             if (playerCamera != null)
             {
-                // 화면 중앙(에임 위치)으로 레이캐스트를 쏴서 목표 지점을 찾습니다.
+                // [개선] 단순 레이캐스트 대신 두께(0.5f)가 있는 SphereCast를 사용하여 에임 보정 적용
                 Ray ray = new Ray(playerCamera.position, playerCamera.forward);
-                // aimLayerMask를 사용하여 플레이어 자신(콜라이더)은 무시하고 에임을 잡습니다.
-                if (Physics.Raycast(ray, out RaycastHit hit, 1000f, aimLayerMask))
+                if (Physics.SphereCast(ray, 0.5f, out RaycastHit hit, 1000f, aimLayerMask))
                 {
                     targetPoint = hit.point;
                 }
                 else
                 {
-                    // 부딪힌 곳이 없다면 카메라 정면의 아주 먼 곳을 목표로 잡습니다.
                     targetPoint = playerCamera.position + playerCamera.forward * 1000f;
                 }
             }
@@ -494,34 +505,28 @@ namespace ProjectCap.Actors
                 targetPoint = firePoint.position + firePoint.forward * 1000f;
             }
 
-            // 총구에서 화면 중앙 목표 지점을 향하는 방향을 계산합니다.
             Vector3 fireDirection = (targetPoint - firePoint.position).normalized;
             Quaternion fireRotation = Quaternion.LookRotation(fireDirection);
 
-            GameObject bulletObj = Instantiate(bulletPrefab, firePoint.position, fireRotation);
+            // [수정] Instantiate 대신 PoolManager 사용
+            GameObject bulletObj = ProjectCap.Core.PoolManager.Instance.Get(bulletPrefab, firePoint.position, fireRotation);
             
             ApplyRecoil();
             
             if (gunAudioSource != null && shootSound != null)
             {
+                // 연사가 빠를 때 소리가 씹히지 않도록 PlayOneShot 유지
                 gunAudioSource.PlayOneShot(shootSound);
             }
 
-            // 생성된 총알 컴포넌트를 가져와서 현재 플레이어의 스탯을 적용합니다.
             if (bulletObj.TryGetComponent(out Bullet bullet))
             {
-                // 치명타 계산
                 bool isCrit = UnityEngine.Random.value <= criticalChance;
                 float finalDamage = playerDamage;
-                if (isCrit)
-                {
-                    finalDamage *= criticalMultiplier;
-                    Debug.Log($"[Player] 치명타 발생! 대미지: {finalDamage}");
-                }
+                if (isCrit) finalDamage *= criticalMultiplier;
 
-                bullet.damage = finalDamage;
-                bullet.isCritical = isCrit;
-                bullet.remainingPierce = pierceCount;
+                // [수정] 새롭게 정의된 Initialize 함수 사용 (원본 프리팹 전달 필수)
+                bullet.Initialize(finalDamage, isCrit, pierceCount, bulletPrefab);
             }
         }
 
