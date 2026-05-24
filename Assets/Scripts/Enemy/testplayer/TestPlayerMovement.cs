@@ -522,7 +522,7 @@ namespace ProjectCap.Actors
         // =========================
         // 데미지 처리
         // =========================
-        public void TakeDamage(float amount)
+        public void TakeDamage(float amount, bool isCritical = false)
         {
             if (_currentHealth <= 0)
                 return;

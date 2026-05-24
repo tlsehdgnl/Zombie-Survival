@@ -10,6 +10,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using ProjectCap.Utils;
+using System;
 
 namespace ProjectCap.Actors
 {
@@ -17,9 +18,15 @@ namespace ProjectCap.Actors
     {
         public static PlayerController Instance { get; private set; }
 
+        // --- 이벤트 시스템 ---
+        public event Action<float, float> OnHealthChanged;      // (현재 체력, 최대 체력)
+        public event Action<float, float> OnStaminaChanged;     // (현재 스태미나, 최대 스태미나)
+        public event Action<int, int> OnExpChanged;             // (현재 경험치, 요구 경험치)
+        public event Action<int> OnLevelUp;                    // (현재 레벨)
+
         [Header("이동 설정")]
-        public float moveSpeed = 5f; // 기본 이동 속도
-        public float sprintSpeedMultiplier = 1.5f; // 달리기 속도 배율
+        public float moveSpeed = 5f; // 기본 이동 속도 복구
+        public float sprintSpeedMultiplier = 1.5f; // 달리기 속도 배율 복구
 
         [Header("점프 설정")]
         public float jumpForce = 5f;
@@ -28,7 +35,13 @@ namespace ProjectCap.Actors
         [Header("체력 설정")]
         public float maxHealth = 100f;
         private float _currentHealth;
-        public float CurrentHealth => _currentHealth; // UI에서 현재 체력을 읽기 위한 프로퍼티
+        public float CurrentHealth => _currentHealth;
+
+        [Header("쉴드 설정")]
+        public float maxShield = 0f;
+        private float _currentShield;
+        public float CurrentShield => _currentShield;
+        public event Action<float, float> OnShieldChanged; // (현재 쉴드, 최대 쉴드)
 
         [Header("스태미나 설정")]
         public float maxStamina = 100f;
@@ -86,6 +99,18 @@ namespace ProjectCap.Actors
 
         [Header("전리품 스탯")]
         public float playerDamage = 30f; // 기본 데미지
+        public float criticalChance = 0.05f; // 치명타 확률 (5%)
+        public float criticalMultiplier = 1.5f; // 치명타 배수 (1.5배)
+        public int pierceCount = 0; // 탄환 관통 횟수
+        public float armor = 0f; // 방어력 (피해 감쇄)
+
+        [Header("대쉬 설정")]
+        public float dashSpeed = 40f; // 상향: 20 -> 40
+        public float dashDuration = 0.3f; // 상향: 0.2 -> 0.3
+        public float dashCooldown = 3.0f; 
+        private float _dashTimer = 0f;
+        private bool _isDashing = false;
+        public event Action<float, float> OnDashCooldownChanged; // (현재 쿨타임, 최대 쿨타임)
 
         [Header("레벨 시스템")]
         public int level = 1;
@@ -93,21 +118,13 @@ namespace ProjectCap.Actors
         public int expToNextLevel = 100;
         public int statPoints = 0; // 사용할 수 있는 스탯 포인트
 
-        [Header("UI 연동")]
-        public Slider hpSlider;
-        public Slider spSlider;
-        public Slider expSlider;
-        
-        [Header("체력 UI (TestPlayerMovement 연동형)")]
-        public Image hpFillImage;
-        public TMP_Text hpText;
-
         private Animator _animator;
 
         private void Awake()
         {
             Instance = this;
             _currentHealth = maxHealth;
+            _currentShield = maxShield; // [추가] 시작 시 쉴드 가득 채우기
             currentStamina = maxStamina;
 
             if (playerCamera != null)
@@ -138,7 +155,11 @@ namespace ProjectCap.Actors
 
         private void Start()
         {
-            UpdateUI();
+            // 초기 상태 알림
+            OnHealthChanged?.Invoke(_currentHealth, maxHealth);
+            OnStaminaChanged?.Invoke(currentStamina, maxStamina);
+            OnExpChanged?.Invoke(currentExp, expToNextLevel);
+            OnLevelUp?.Invoke(level);
         }
 
         private void Update()
@@ -151,15 +172,81 @@ namespace ProjectCap.Actors
             {
                 h = Input.GetAxis("Horizontal");
                 v = Input.GetAxis("Vertical");
-                HandleBodyRotation(); // 몸체 회전(좌우)만 Update에서 처리
+                HandleBodyRotation(); 
                 HandleMouseInput();
+
+                // [통합] 대쉬 및 달리기 입력 제어
+                // 조건: 쉬프트 누름 && 쿨타임 아님 && 탈진 아님 && 대쉬 중 아님
+                if (Input.GetKeyDown(KeyCode.LeftShift) && _dashTimer <= 0 && !_isExhausted && !_isDashing)
+                {
+                    Debug.Log("[Player] 대쉬 발동!");
+                    StartCoroutine(Dash(h, v));
+                }
+
+                // 스탯 창 토글 (Tab 키)
+                if (Input.GetKeyDown(KeyCode.Tab))
+                {
+                    if (ProjectCap.UI.StatUIController.Instance != null)
+                    {
+                        ProjectCap.UI.StatUIController.Instance.Toggle();
+                    }
+                }
             }
 
-            // 입력이 잠겨 있어도 중력(떨어짐), 스태미나 회복, 반동 복구, UI 갱신은 계속 실행되어야 합니다.
-            HandleMovement(h, v);
-            HandleStamina(h, v);
+            // 대쉬 쿨타임 업데이트 로직 수정
+            // [조건] 대쉬 중이 아니고 && (쉬프트를 떼었거나 || 탈진 상태이거나 || 스태미나가 없거나)
+            bool isHoldingSprint = Input.GetKey(KeyCode.LeftShift);
+            bool shouldRecoverDash = !isHoldingSprint || _isExhausted || currentStamina <= 0;
+
+            if (_dashTimer > 0 && !_isDashing && shouldRecoverDash)
+            {
+                _dashTimer -= Time.deltaTime;
+                OnDashCooldownChanged?.Invoke(_dashTimer, dashCooldown);
+            }
+            else if (_dashTimer > 0)
+            {
+                // 쿨타임 대기 중일 때도 UI 갱신 (게이지가 멈춰있게 함)
+                OnDashCooldownChanged?.Invoke(_dashTimer, dashCooldown);
+            }
+
+            // 대쉬 중이 아닐 때만 일반 이동 처리
+            if (!_isDashing)
+            {
+                HandleMovement(h, v);
+                HandleStamina(h, v);
+            }
+            
             HandleFPSRecoil();
-            UpdateUI(); 
+        }
+
+        private System.Collections.IEnumerator Dash(float h, float v)
+        {
+            _isDashing = true;
+            _dashTimer = dashCooldown;
+            
+            // 입력 방향으로 대쉬, 입력이 없으면 전방으로 대쉬
+            Vector3 dashDir = transform.right * h + transform.forward * v;
+            if (dashDir.sqrMagnitude < 0.1f) dashDir = transform.forward;
+            dashDir.Normalize();
+
+            float startTime = Time.time;
+            while (Time.time < startTime + dashDuration)
+            {
+                _characterController.Move(dashDir * dashSpeed * Time.deltaTime);
+                yield return null;
+            }
+
+            _isDashing = false;
+        }
+
+        public void UpgradeShield()
+        {
+            if (statPoints <= 0) return;
+            maxShield += 20f;
+            _currentShield = maxShield; // 강화 시 즉시 풀충전
+            statPoints--;
+            OnShieldChanged?.Invoke(_currentShield, maxShield);
+            Debug.Log($"[Player] 쉴드 강화 완료! 최대 쉴드: {maxShield}");
         }
 
         private void LateUpdate()
@@ -173,6 +260,8 @@ namespace ProjectCap.Actors
 
         private void HandleBodyRotation()
         {
+            if (Time.timeScale == 0f) return; // [추가] 일시정지 중 회전 방지
+            
             float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
             // 좌우 회전 (플레이어 몸체 회전) - 물리 이동에 영향을 주므로 Update에서 수행
             transform.Rotate(Vector3.up * mouseX);
@@ -180,7 +269,7 @@ namespace ProjectCap.Actors
 
         private void HandleCameraRotation()
         {
-            if (playerCamera == null) return;
+            if (playerCamera == null || Time.timeScale == 0f) return; // [추가] 일시정지 중 회전 방지
 
             float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
 
@@ -305,6 +394,8 @@ namespace ProjectCap.Actors
 
         private void HandleStamina(float h, float v)
         {
+            float prevStamina = currentStamina;
+
             // 1. 탈진 상태 처리 (최우선 순위)
             if (_isExhausted)
             {
@@ -343,6 +434,11 @@ namespace ProjectCap.Actors
             }
 
             currentStamina = Mathf.Clamp(currentStamina, 0, maxStamina);
+
+            if (!Mathf.Approximately(prevStamina, currentStamina))
+            {
+                OnStaminaChanged?.Invoke(currentStamina, maxStamina);
+            }
         }
 
         private void HandleMouseInput()
@@ -410,10 +506,21 @@ namespace ProjectCap.Actors
                 gunAudioSource.PlayOneShot(shootSound);
             }
 
-            // 생성된 총알 컴포넌트를 가져와서 현재 플레이어의 공격력을 덮어씌워줍니다.
+            // 생성된 총알 컴포넌트를 가져와서 현재 플레이어의 스탯을 적용합니다.
             if (bulletObj.TryGetComponent(out Bullet bullet))
             {
-                bullet.damage = playerDamage;
+                // 치명타 계산
+                bool isCrit = UnityEngine.Random.value <= criticalChance;
+                float finalDamage = playerDamage;
+                if (isCrit)
+                {
+                    finalDamage *= criticalMultiplier;
+                    Debug.Log($"[Player] 치명타 발생! 대미지: {finalDamage}");
+                }
+
+                bullet.damage = finalDamage;
+                bullet.isCritical = isCrit;
+                bullet.remainingPierce = pierceCount;
             }
         }
 
@@ -422,15 +529,31 @@ namespace ProjectCap.Actors
             Debug.Log("[Player] 보조 공격 또는 조준!");
         }
 
-        public void TakeDamage(float amount)
+        public void TakeDamage(float amount, bool isCritical = false)
         {
-            if (_currentHealth <= 0) return;
+            if (_currentHealth <= 0 && amount > 0) return;
 
-            _currentHealth -= amount;
-            Debug.Log($"[Player] 대미지 입음! 남은 체력: {_currentHealth}");
+            // 1. 쉴드가 남아있다면 대미지 수치와 상관없이 1만 차감
+            if (_currentShield > 0)
+            {
+                _currentShield -= 1f;
+                if (_currentShield < 0) _currentShield = 0;
+                
+                OnShieldChanged?.Invoke(_currentShield, maxShield);
+                Debug.Log($"[Player] 쉴드로 방어! 남은 쉴드 횟수: {_currentShield}");
+                return; // 쉴드가 막아줬으므로 체력 대미지는 무시하고 종료
+            }
+
+            // 2. 쉴드가 없다면 원래대로 체력 차감 (방어력 적용)
+            float finalDamage = Mathf.Max(1f, amount - armor);
+            _currentHealth -= finalDamage;
+            OnHealthChanged?.Invoke(_currentHealth, maxHealth);
+
+            Debug.Log($"[Player] 체력 피격! 남은 체력: {_currentHealth}");
 
             if (_currentHealth <= 0)
             {
+                _currentHealth = 0;
                 Die();
             }
         }
@@ -448,6 +571,7 @@ namespace ProjectCap.Actors
         {
             currentExp += amount;
             Debug.Log($"[Player] 경험치 획득: {amount} (현재: {currentExp}/{expToNextLevel})");
+            OnExpChanged?.Invoke(currentExp, expToNextLevel);
             
             // 경험치가 요구치를 넘으면 레벨업 처리 (한 번에 여러 레벨이 오를 수도 있으니 while문 사용)
             while (currentExp >= expToNextLevel)
@@ -463,16 +587,30 @@ namespace ProjectCap.Actors
             expToNextLevel = Mathf.RoundToInt(expToNextLevel * 1.2f); // 다음 레벨업 요구 경험치 20% 증가
             statPoints++; // 스탯 포인트 1 지급
 
-            _currentHealth = maxHealth; // 레벨업 시 체력 100% 회복 보너스
-            Debug.Log($"[Player] 레벨업! Level {level}, 사용 가능한 스탯 포인트: {statPoints}");
+            // [수정] 레벨업 시 체력 100% 회복 대신 최대 체력의 30%만 회복
+            float healAmount = maxHealth * 0.3f;
+            _currentHealth = Mathf.Min(_currentHealth + healAmount, maxHealth);
+            
+            Debug.Log($"[Player] 레벨업! Level {level}, 체력 {healAmount} 회복 (현재: {_currentHealth}/{maxHealth})");
+
+            // 이벤트 발생
+            OnLevelUp?.Invoke(level);
+            OnExpChanged?.Invoke(currentExp, expToNextLevel);
+            OnHealthChanged?.Invoke(_currentHealth, maxHealth);
+
+            // 레벨업 UI 띄우기
+            if (ProjectCap.UI.LevelUpUIController.Instance != null)
+            {
+                ProjectCap.UI.LevelUpUIController.Instance.Show();
+            }
         }
 
-        // --- 스탯 강화 함수들 (나중에 UI 버튼의 OnClick 이벤트에 연결하면 됩니다) ---
+        // --- 스탯 강화 함수들 ---
 
         public void UpgradeDamage()
         {
             if (statPoints <= 0) return;
-            playerDamage += 10f; // 공격력 10 증가
+            playerDamage += 5f; 
             statPoints--;
             Debug.Log($"[Player] 공격력 강화 완료! 현재 공격력: {playerDamage}");
         }
@@ -480,56 +618,78 @@ namespace ProjectCap.Actors
         public void UpgradeHealth()
         {
             if (statPoints <= 0) return;
-            maxHealth += 20f; // 최대 체력 20 증가
-            _currentHealth += 20f; // 늘어난 최대치만큼 현재 체력도 증가
+            maxHealth += 20f;
+            _currentHealth += 20f;
             statPoints--;
+            OnHealthChanged?.Invoke(_currentHealth, maxHealth);
             Debug.Log($"[Player] 체력 강화 완료! 최대 체력: {maxHealth}");
         }
 
         public void UpgradeFireRate()
         {
             if (statPoints <= 0) return;
-            fireRate = Mathf.Max(0.1f, fireRate - 0.1f); // 쿨타임 0.1초 감소 (최소 0.1초 제한)
+            float reduction = fireRate * 0.1f; 
+            fireRate = Mathf.Max(0.05f, fireRate - reduction); 
             statPoints--;
-            Debug.Log($"[Player] 공격 속도 강화 완료! 현재 발사 간격: {fireRate}초");
+            Debug.Log($"[Player] 공격 속도 강화 완료! 현재 발사 간격: {fireRate:F3}초");
         }
         
         public void UpgradeMoveSpeed()
         {
             if (statPoints <= 0) return;
-            moveSpeed += 0.5f; // 기본 이동 속도 증가
+            moveSpeed += 0.5f;
             statPoints--;
             Debug.Log($"[Player] 이동 속도 강화 완료! 현재 속도: {moveSpeed}");
         }
 
-        // UI 슬라이더 값 동기화 함수
-        private void UpdateUI()
+        public void UpgradeCriticalChance()
         {
-            if (hpSlider != null)
-            {
-                hpSlider.maxValue = maxHealth;
-                hpSlider.value = _currentHealth;
-            }
-            if (spSlider != null)
-            {
-                spSlider.maxValue = maxStamina;
-                spSlider.value = currentStamina;
-            }
-            if (expSlider != null)
-            {
-                expSlider.maxValue = expToNextLevel;
-                expSlider.value = currentExp;
-            }
-            if (hpFillImage != null)
-            {
-                float hpPercent = _currentHealth / maxHealth;
-                hpFillImage.fillAmount = hpPercent;
-                hpFillImage.color = Color.Lerp(Color.red, Color.green, hpPercent);
-            }
-            if (hpText != null)
-            {
-                hpText.text = $"{Mathf.CeilToInt(_currentHealth)} / {Mathf.CeilToInt(maxHealth)}";
-            }
+            if (statPoints <= 0) return;
+            criticalChance = Mathf.Min(1.0f, criticalChance + 0.05f); // 5%씩 증가
+            statPoints--;
+            Debug.Log($"[Player] 치명타 확률 강화 완료! 현재 확률: {criticalChance * 100}%");
+        }
+
+        public void UpgradeCriticalMultiplier()
+        {
+            if (statPoints <= 0) return;
+            criticalMultiplier += 0.2f; // 0.2배씩 증가
+            statPoints--;
+            Debug.Log($"[Player] 치명타 배수 강화 완료! 현재 배수: {criticalMultiplier}배");
+        }
+
+        public void UpgradePierce()
+        {
+            if (statPoints <= 0) return;
+            pierceCount += 1;
+            statPoints--;
+            Debug.Log($"[Player] 관통 횟수 강화 완료! 현재 관통: {pierceCount}회");
+        }
+
+        public void UpgradeArmor()
+        {
+            if (statPoints <= 0) return;
+            armor += 2f; // 피해 2 감소
+            statPoints--;
+            Debug.Log($"[Player] 방어력 강화 완료! 현재 방어력: {armor}");
+        }
+
+        public void UpgradeDashCooldown()
+        {
+            if (statPoints <= 0) return;
+            dashCooldown = Mathf.Max(0.5f, dashCooldown - 0.3f); 
+            statPoints--;
+            Debug.Log($"[Player] 대쉬 쿨타임 강화 완료! 현재 쿨타임: {dashCooldown:F2}초");
+        }
+
+        public void RestoreHealth()
+        {
+            if (statPoints <= 0) return;
+            float healAmount = maxHealth * 0.5f; 
+            _currentHealth = Mathf.Min(_currentHealth + healAmount, maxHealth);
+            statPoints--;
+            OnHealthChanged?.Invoke(_currentHealth, maxHealth);
+            Debug.Log($"[Player] 체력 즉시 회복 완료! 현재 체력: {_currentHealth}");
         }
 
         private void OnGUI()
@@ -578,7 +738,7 @@ namespace ProjectCap.Actors
         // =========================
         private void ApplyRecoil()
         {
-            _targetRotation += new Vector3(-recoilRotation, Random.Range(-recoilYRandom, recoilYRandom), Random.Range(-recoilYRandom * 0.5f, recoilYRandom * 0.5f));
+            _targetRotation += new Vector3(-recoilRotation, UnityEngine.Random.Range(-recoilYRandom, recoilYRandom), UnityEngine.Random.Range(-recoilYRandom * 0.5f, recoilYRandom * 0.5f));
             _targetPosition += new Vector3(0f, 0f, -recoilKickback);
         }
 

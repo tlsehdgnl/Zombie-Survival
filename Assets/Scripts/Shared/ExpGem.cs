@@ -70,10 +70,10 @@ namespace ProjectCap.Utils
                 visualRoot.Rotate(Vector3.up * (rotationSpeed * Time.deltaTime), Space.World);
             }
 
-            // 2. 자석 로직
-            if (TestPlayerMovement.Instance == null) return;
+            // 2. 자석 로직 (신규 PlayerController 참조)
+            if (PlayerController.Instance == null) return;
 
-            float distanceToPlayer = Vector3.Distance(transform.position, TestPlayerMovement.Instance.transform.position);
+            float distanceToPlayer = Vector3.Distance(transform.position, PlayerController.Instance.transform.position);
 
             // 한 번 범위 안에 들어오거나, 이미 추적 중이라면 플레이어에게 이동
             if (distanceToPlayer <= magnetDistance)
@@ -83,12 +83,12 @@ namespace ProjectCap.Utils
 
             if (_isFollowing)
             {
-                // 플레이어의 위치(가슴 높이쯤)로 이동
-                Vector3 targetPos = TestPlayerMovement.Instance.transform.position + Vector3.up * 1.0f;
+                // 플레이어의 위치(발판 기준 높이 수정: 1.0f -> 0.2f)로 이동
+                Vector3 targetPos = PlayerController.Instance.transform.position + Vector3.up * 0.2f;
                 transform.position = Vector3.MoveTowards(transform.position, targetPos, moveSpeed * Time.deltaTime);
                 
                 // 추적 중에는 속도가 점점 빨라지게 함 (가속도 효과)
-                moveSpeed += Time.deltaTime * 10f;
+                moveSpeed += Time.deltaTime * 15f;
             }
         }
 
@@ -96,14 +96,17 @@ namespace ProjectCap.Utils
         {
             if (other.CompareTag("Player"))
             {
+                // 플레이어의 경험치를 실제로 올려줍니다.
+                if (PlayerController.Instance != null)
+                {
+                    PlayerController.Instance.AddExp(expAmount);
+                }
+
                 // 풀로 반납
                 if (_originPrefab != null)
                     PoolManager.Instance.Release(_originPrefab, gameObject);
                 else
                     gameObject.SetActive(false);
-                
-                // 나중에 여기서 플레이어의 경험치를 실제로 올려주는 김종헌 님 파트 연동
-                // (예: player.AddExp(expAmount))
             }
         }
     }

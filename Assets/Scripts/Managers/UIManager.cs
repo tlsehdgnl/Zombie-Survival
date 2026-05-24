@@ -12,7 +12,28 @@ namespace ProjectCap.UI
 {
     public class UIManager : MonoBehaviour
     {
-        // TODO: 각종 UI 패널 프리팹 참조
-        // TODO: UI 오픈/클로즈 통합 메서드 정의 예정
+        public static UIManager Instance { get; private set; }
+
+        [Header("Prefabs")]
+        [SerializeField] private GameObject damageTextPrefab;
+        [SerializeField] private Transform damageTextParent;
+
+        private void Awake()
+        {
+            if (Instance == null) Instance = this;
+            else Destroy(gameObject);
+        }
+
+        public void ShowDamageText(Vector3 worldPos, float damage, bool isCritical)
+        {
+            if (damageTextPrefab == null) return;
+
+            GameObject go = Instantiate(damageTextPrefab, damageTextParent != null ? damageTextParent : transform);
+            
+            if (go.TryGetComponent(out DamageText dt))
+            {
+                dt.Setup(damage, isCritical, worldPos);
+            }
+        }
     }
 }

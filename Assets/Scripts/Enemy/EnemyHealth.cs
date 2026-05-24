@@ -8,6 +8,7 @@
 
 using UnityEngine;
 using ProjectCap.Utils;
+using ProjectCap.UI;
 
 namespace ProjectCap.Actors.Enemy
 {
@@ -38,11 +39,17 @@ namespace ProjectCap.Actors.Enemy
             _currentHealth = _maxHealth;
         }
 
-        public void TakeDamage(float amount)
+        public void TakeDamage(float amount, bool isCritical = false)
         {
             if (_currentHealth <= 0) return;
 
             _currentHealth -= amount;
+
+            // 데미지 텍스트 생성 요청
+            if (UIManager.Instance != null)
+            {
+                UIManager.Instance.ShowDamageText(transform.position + Vector3.up * 2f, amount, isCritical);
+            }
 
             // 피격 사운드 재생
             if (_hitSound != null)

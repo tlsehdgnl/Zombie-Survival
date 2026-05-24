@@ -61,8 +61,26 @@ namespace ProjectCap.Actors
         {
             Initialize();
 
+            // [추가] 투명도(Dissolve) 강제 초기화
+            ResetDissolve();
+
             if (UpdateManager.Instance != null)
                 UpdateManager.Instance.Register(this);
+        }
+
+        private void ResetDissolve()
+        {
+            Renderer[] renderers = GetComponentsInChildren<Renderer>();
+            foreach (var r in renderers)
+            {
+                if (r.material != null)
+                {
+                    // 프로젝트에 쓰이는 다양한 디졸브 변수명들을 모두 0(불투명)으로 초기화
+                    if (r.material.HasProperty("_Amount")) r.material.SetFloat("_Amount", 0f);
+                    if (r.material.HasProperty("_DissolveAmount")) r.material.SetFloat("_DissolveAmount", 0f);
+                    if (r.material.HasProperty("_Cutoff")) r.material.SetFloat("_Cutoff", 0f);
+                }
+            }
         }
 
         protected virtual void OnDisable()
