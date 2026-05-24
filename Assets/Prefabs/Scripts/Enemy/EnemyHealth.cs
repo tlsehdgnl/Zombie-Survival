@@ -39,7 +39,7 @@ namespace ProjectCap.Actors.Enemy
             _currentHealth = _maxHealth;
         }
 
-        public void TakeDamage(float amount, bool isCritical = false)
+        public void TakeDamage(float amount, bool isCritical = false, float shieldDamage = 1.0f)
         {
             if (_currentHealth <= 0) return;
 

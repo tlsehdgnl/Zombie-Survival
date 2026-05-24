@@ -256,6 +256,20 @@ namespace ProjectCap.Actors.Enemy
             _isLeaping = false;
         }
 
+        public override void ApplyMeleeDamage()
+        {
+            if (PlayerController.Instance == null || currentState == EnemyState.Dead) return;
+
+            // 보스의 공격 범위는 일반 적보다 넓게 설정 (약 12m)
+            float dist = Vector3.Distance(transform.position, PlayerController.Instance.transform.position);
+            if (dist <= 12.0f) 
+            {
+                // [수정] 보스의 모든 공격은 쉴드를 5씩 차감
+                PlayerController.Instance.TakeDamage(enemyData.attackDamage * currentDamageMultiplier, false, 5.0f);
+                Debug.Log($"[Boss] 공격 성공! 쉴드 5 차감 판정 실행.");
+            }
+        }
+
         protected override void Attack()
         {
             if (PlayerController.Instance == null || animator == null) return;
@@ -263,12 +277,11 @@ namespace ProjectCap.Actors.Enemy
             // 이미 도약 중이면 중복 실행 방지
             if (_isLeaping) return;
 
-            // 근접 상태에서의 공격 패턴
+            // 근접 상태에서의 공격 패턴 트리거
             if (Random.value < 0.3f) animator.SetTrigger("Attack_Charge");
             else animator.SetTrigger("Attack_Quick");
-
-            // [수정] 보스의 일반 공격은 쉴드를 5씩 차감
-            PlayerController.Instance.TakeDamage(enemyData.attackDamage * currentDamageMultiplier, false, 5.0f);
+            
+            // 실제 데미지는 애니메이션 이벤트 OnMeleeAttack -> ApplyMeleeDamage()에서 처리됨
         }
 
         public override void OnDeath()

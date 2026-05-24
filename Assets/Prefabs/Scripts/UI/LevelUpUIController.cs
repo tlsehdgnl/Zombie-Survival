@@ -9,8 +9,6 @@ using TMPro;
 using ProjectCap.Actors;
 
 using System.Collections.Generic;
-
-using System.Collections.Generic;
 using UnityEngine.Events;
 
 namespace ProjectCap.UI

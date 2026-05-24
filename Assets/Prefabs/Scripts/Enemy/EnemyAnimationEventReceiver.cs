@@ -36,6 +36,14 @@ namespace ProjectCap.Actors.Enemy
             }
         }
 
+        public void OnMeleeAttack()
+        {
+            if (_enemyBase != null)
+            {
+                _enemyBase.ApplyMeleeDamage();
+            }
+        }
+
         public void OnAttackEffect()
         {
             OnRangedAttack();

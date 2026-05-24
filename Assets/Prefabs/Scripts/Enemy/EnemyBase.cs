@@ -28,7 +28,7 @@ namespace ProjectCap.Actors
         public EnemyData EnemyData => enemyData;
         
         [Header("현재 상태")]
-        [SerializeField] private EnemyState currentState = EnemyState.None;
+        [SerializeField] protected EnemyState currentState = EnemyState.None;
 
         protected EnemyMovement movement;
         protected EnemyHealth health;
@@ -49,6 +49,12 @@ namespace ProjectCap.Actors
                 animator.transform.localPosition = Vector3.zero;
                 animator.transform.localRotation = Quaternion.identity;
                 animator.applyRootMotion = false;
+
+                // [자동화] 애니메이터가 있는 오브젝트에 수신용 스크립트가 없다면 자동으로 붙여줌
+                if (animator.gameObject.GetComponent<EnemyAnimationEventReceiver>() == null)
+                {
+                    animator.gameObject.AddComponent<EnemyAnimationEventReceiver>();
+                }
             }
         }
 
@@ -325,12 +331,32 @@ namespace ProjectCap.Actors
         {
             if (PlayerController.Instance != null)
             {
-                PlayerController.Instance.TakeDamage(
-                    enemyData.attackDamage * currentDamageMultiplier);
-
+                // [수정] 이제 여기서 데미지를 바로 입히지 않고, 애니메이션만 실행합니다.
+                // 실제 데미지는 애니메이션 이벤트(OnMeleeAttack)를 통해 ApplyMeleeDamage에서 처리됩니다.
                 if (animator != null)
                     animator.SetTrigger("Attack");
             }
+        }
+
+        // [추가] 애니메이션 이벤트를 통해 호출될 실제 데미지 처리 함수
+        public virtual void ApplyMeleeDamage()
+        {
+            if (PlayerController.Instance == null || currentState == EnemyState.Dead) return;
+
+            // 공격 순간 플레이어와의 거리를 다시 한 번 체크 (피하기 가능하게 함)
+            float dist = Vector3.Distance(transform.position, PlayerController.Instance.transform.position);
+            
+            // 판정을 위해 사거리보다 살짝 넉넉하게 체크
+            if (dist <= enemyData.attackRange * 1.5f) 
+            {
+                PlayerController.Instance.TakeDamage(enemyData.attackDamage * currentDamageMultiplier);
+            }
+        }
+
+        // [추가] 유니티 애니메이션 이벤트가 직접 이 이름을 찾을 수도 있으므로 연결 고리 생성
+        public void OnMeleeAttack()
+        {
+            ApplyMeleeDamage();
         }
 
         public void ApplyKnockback(Vector3 direction, float force)
