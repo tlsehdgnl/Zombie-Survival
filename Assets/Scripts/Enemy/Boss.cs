@@ -7,6 +7,7 @@ using UnityEngine;
 using System.Collections;
 using ProjectCap.Actors;
 using ProjectCap.UI;
+using UnityEngine.SceneManagement;
 
 namespace ProjectCap.Actors.Enemy
 {
@@ -252,6 +253,13 @@ namespace ProjectCap.Actors.Enemy
             {
                 BossUIController.Instance.Hide();
             }
+
+            // 마우스 커서 다시 보이게
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            // 게임 클리어 씬 이동
+            SceneManager.LoadScene("ClearScene");
 
             base.OnDeath();
         }

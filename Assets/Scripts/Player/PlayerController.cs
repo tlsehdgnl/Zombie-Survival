@@ -11,6 +11,7 @@ using UnityEngine.UI;
 using TMPro;
 using ProjectCap.Utils;
 using System;
+using UnityEngine.SceneManagement;
 
 namespace ProjectCap.Actors
 {
@@ -556,12 +557,20 @@ namespace ProjectCap.Actors
                 _currentHealth = 0;
                 Die();
             }
+            
         }
 
         private void Die()
         {
             Debug.Log("[Player] 플레이어가 사망했습니다!");
             // TODO: 게임 오버 UI 띄우기 등 추가 예정
+
+            // 마우스 커서 복구
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            // 게임 오버 씬 이동
+            SceneManager.LoadScene("OverScene");
         }
 
         // --- 레벨업 및 경험치 시스템 ---
