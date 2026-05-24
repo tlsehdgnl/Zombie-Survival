@@ -22,6 +22,7 @@ namespace ProjectCap.Core
         [Header("활성화 설정")]
         [SerializeField] private float triggerDistance = 20.0f; 
         [SerializeField] private bool showGizmos = true;      
+        [SerializeField] private LayerMask groundLayerMask; // [추가] 지면 인식을 위한 레이어 마스크
 
         [Header("보스 웨이브 설정")]
         [SerializeField] private int bossWaveIndex = 4; // Wave 5 (인덱스 0부터 시작하므로 4)
@@ -131,6 +132,12 @@ namespace ProjectCap.Core
             _isBossTransitioning = true;
             Debug.Log("[EnemySpawner] 보스 웨이브 전환 시작...");
 
+            // [추가] 환경을 밤으로 전환
+            if (EnvironmentManager.Instance != null)
+            {
+                EnvironmentManager.Instance.ChangeToNight();
+            }
+
             if (PlayerController.Instance != null)
             {
                 // 플레이어 텔레포트
@@ -199,11 +206,22 @@ namespace ProjectCap.Core
             {
                 // 일반 적은 랜덤 원형 위치 계산
                 Vector2 randomOffset = Random.insideUnitCircle.normalized * spawnRadius; 
-                spawnPos = new Vector3(
+                Vector3 rawSpawnPos = new Vector3(
                     playerPos.x + randomOffset.x,
-                    baseHeight, 
+                    playerPos.y + 20f, // 하늘 위에서 아래로 레이를 쏨
                     playerPos.z + randomOffset.y
                 );
+
+                // [개선] 하늘에서 아래로 레이캐스트를 쏴서 실제 지면(Ground)을 찾음
+                if (Physics.Raycast(rawSpawnPos, Vector3.down, out RaycastHit hit, 50f, groundLayerMask))
+                {
+                    spawnPos = hit.point;
+                }
+                else
+                {
+                    // 땅을 못 찾았으면 스폰 취소 (낭떠러지 등)
+                    return;
+                }
             }
 
             // NavMesh 검사 (고정 좌표 모드인 보스는 검사를 건너뜁니다 - 위치 정확도 보장)
@@ -213,14 +231,20 @@ namespace ProjectCap.Core
             }
             else
             {
-                float sampleRadius = isBoss ? 1.0f : 10.0f; 
-                if (NavMesh.SamplePosition(spawnPos, out NavMeshHit hit, sampleRadius, NavMesh.AllAreas))
+                // [수정] 반경을 10.0f -> 2.0f로 대폭 축소하여 옥상으로 튀는 것 방지
+                float sampleRadius = isBoss ? 1.0f : 2.0f; 
+                if (NavMesh.SamplePosition(spawnPos, out NavMeshHit navHit, sampleRadius, NavMesh.AllAreas))
                 {
-                    spawnPos = hit.position;
+                    spawnPos = navHit.position;
                 }
                 else if (isBoss)
                 {
                     Debug.LogWarning($"[EnemySpawner] 보스 구역 NavMesh 미검출! 계산된 위치({spawnPos})에 강제 소환합니다.");
+                }
+                else
+                {
+                    // 일반 좀비인데 근처에 내비메쉬가 없으면 스폰 취소
+                    return;
                 }
             }
 

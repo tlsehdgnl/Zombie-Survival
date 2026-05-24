@@ -28,10 +28,23 @@ namespace ProjectCap.Actors.Enemy
         [Header("VFX Settings")]
         [SerializeField] private GameObject landingEffectPrefab; // 착지 시 생성할 이펙트 프리팹 (먼지 등)
         [SerializeField] private AudioClip roarSound; // [추가] 보스 포효 사운드
+        private AudioSource _audioSource; 
 
         private bool _isIntroPlaying = true;
         private bool _isLeaping = false;
         private float _lastLeapTime = -100f; // 초기화 (처음에는 바로 쓸 수 있게)
+
+        protected override void Awake()
+        {
+            base.Awake();
+            
+            // 오디오 소스 설정
+            _audioSource = GetComponent<AudioSource>();
+            if (_audioSource == null) _audioSource = gameObject.AddComponent<AudioSource>();
+            
+            _audioSource.playOnAwake = false;
+            _audioSource.spatialBlend = 1.0f; // 기본은 3D 사운드
+        }
 
         public override void Initialize(float healthMultiplier = 1, float speedMultiplier = 1, float expMultiplier = 1, float damageMultiplier = 1)
         {
@@ -85,10 +98,11 @@ namespace ProjectCap.Actors.Enemy
             {
                 animator.SetTrigger("Roar");
                 
-                // [추가] 포효 사운드 재생
-                if (roarSound != null)
+                // [개선] 2D 사운드로 재생하여 거리와 상관없이 크게 들리도록 설정
+                if (_audioSource != null && roarSound != null)
                 {
-                    AudioSource.PlayClipAtPoint(roarSound, transform.position);
+                    _audioSource.spatialBlend = 0f; // 2D 사운드 (전체 출력)
+                    _audioSource.PlayOneShot(roarSound, 1.5f); // 볼륨 1.5배
                 }
 
                 Debug.Log($"[Boss] 등장! 포효를 시작합니다.");
@@ -96,6 +110,9 @@ namespace ProjectCap.Actors.Enemy
 
             // 5. 포효 시간 동안 대기 (이 시간 동안 플레이어 조작은 여전히 잠금 상태)
             yield return new WaitForSeconds(roarDuration);
+
+            // 포효 종료 후 오디오 소스를 다시 3D로 복구
+            if (_audioSource != null) _audioSource.spatialBlend = 1.0f;
 
             // [수정] 포효가 완전히 끝난 시점에 플레이어 조작 잠금 해제
             if (PlayerController.Instance != null)

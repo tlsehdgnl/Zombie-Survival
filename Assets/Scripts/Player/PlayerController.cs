@@ -108,7 +108,7 @@ namespace ProjectCap.Actors
         [Header("대쉬 설정")]
         public float dashSpeed = 40f; // 상향: 20 -> 40
         public float dashDuration = 0.3f; // 상향: 0.2 -> 0.3
-        public float dashCooldown = 3.0f; 
+        public float dashCooldown = 10.0f; // [수정] 3.0 -> 10.0 (전략적 사용 유도)
         private float _dashTimer = 0f;
         private bool _isDashing = false;
         public event Action<float, float> OnDashCooldownChanged; // (현재 쿨타임, 최대 쿨타임)
