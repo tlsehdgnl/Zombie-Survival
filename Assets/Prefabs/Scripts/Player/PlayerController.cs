@@ -233,15 +233,18 @@ namespace ProjectCap.Actors
             float startTime = Time.time;
             while (Time.time < startTime + dashDuration)
             {
+                // [렉 방어] 프레임 드랍 시 바닥 관통을 막기 위해 1회 최대 이동 시간을 0.05초로 제한
+                float safeDelta = Mathf.Min(Time.deltaTime, 0.05f);
+
                 // [개선] 대쉬 중에도 중력과 수직 속도를 계산하여 지면 관통 방지
                 if (_characterController.isGrounded && _verticalVelocity < 0)
                 {
                     _verticalVelocity = -2f;
                 }
-                _verticalVelocity += gravity * Time.deltaTime;
+                _verticalVelocity += gravity * safeDelta;
 
                 Vector3 dashVelocity = dashDir * dashSpeed + Vector3.up * _verticalVelocity;
-                _characterController.Move(dashVelocity * Time.deltaTime);
+                _characterController.Move(dashVelocity * safeDelta);
                 yield return null;
             }
 
@@ -352,15 +355,19 @@ namespace ProjectCap.Actors
                     }
                 }
 
-                _verticalVelocity += gravity * Time.deltaTime; // 중력 적용
+                // [렉 방어] 시작 직후 프레임 드랍 시 바닥을 뚫지 않도록 1회 이동 시간을 0.05초로 제한
+                float safeDelta = Mathf.Min(Time.deltaTime, 0.05f);
+                
+                _verticalVelocity += gravity * safeDelta; // 중력 적용
 
                 Vector3 velocity = moveDirection * currentSpeed + Vector3.up * _verticalVelocity;
-                _characterController.Move(velocity * Time.deltaTime);
+                _characterController.Move(velocity * safeDelta);
             }
             else
             {
                 // 만약 CharacterController가 없다면 기존 방식 사용
-                transform.Translate(moveDirection * currentSpeed * Time.deltaTime, Space.World);
+                float safeDelta = Mathf.Min(Time.deltaTime, 0.05f);
+                transform.Translate(moveDirection * currentSpeed * safeDelta, Space.World);
             }
 
             // 카메라 흔들림 (Headbob) 처리 - 걷거나 뛸 때 카메라가 들썩거림
